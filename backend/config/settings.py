@@ -7,7 +7,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-insecure-key")
 DEBUG = os.environ.get("DJANGO_DEBUG", "false").lower() == "true"
-ALLOWED_HOSTS = [h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost").split(",") if h]
+ALLOWED_HOSTS = [h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
+# Vercel injects these for each deployment; add them so the service accepts its own domains.
+ALLOWED_HOSTS += [h for h in (os.environ.get("VERCEL_URL"), os.environ.get("VERCEL_PROJECT_PRODUCTION_URL"),
+                              os.environ.get("VERCEL_BRANCH_URL")) if h]
 
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
@@ -50,6 +53,7 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 50,
 }
 
+# Same-origin on Vercel, so CORS is only needed for a separately hosted frontend.
 CORS_ALLOWED_ORIGINS = [o for o in os.environ.get("CORS_ALLOWED_ORIGINS", "").split(",") if o]
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
