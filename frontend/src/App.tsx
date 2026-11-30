@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
+import { useState } from "react";
 import { Route, Routes } from "react-router-dom";
-import { supabase } from "./lib/supabase";
+import { getToken } from "./lib/api";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
@@ -17,21 +16,12 @@ import Deliveries from "./pages/Deliveries";
 import ComingSoon from "./pages/ComingSoon";
 
 export default function App() {
-  const [session, setSession] = useState<Session | null>(null);
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
-    return () => sub.subscription.unsubscribe();
-  }, []);
-
-  if (!ready) return null;
-  if (!session) return <Login />;
+  const [signedIn, setSignedIn] = useState(!!getToken());
+  if (!signedIn) return <Login onDone={() => setSignedIn(true)} />;
 
   return (
     <Routes>
-      <Route element={<Layout email={session.user.email ?? ""} />}>
+      <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
         <Route path="cash-book" element={<CashBook />} />
         <Route path="customers" element={<Customers />} />

@@ -9,7 +9,13 @@
 | Supabase Postgres | Primary database, owned by Django migrations (do not hand-edit tables). |
 | Supabase Storage | Private bucket for documents (Phase 2+). Paths are stored on records; access via signed URLs issued by Django. |
 
-## Auth flow
+## Auth flow (current: owner passcode)
+The owner signs in with a passcode at `POST /api/auth/login/`. Django checks it against a salted PBKDF2 hash held in the
+`OWNER_PASSCODE_HASH` environment variable (never in the repo) and returns a signed token that expires after 12 h. Login is
+rate-limited per IP (best-effort on serverless). Supabase JWT verification remains in the code as an optional second method.
+The flow below describes that Supabase JWT method.
+
+## Supabase JWT flow (optional)
 1. Browser signs in with Supabase Auth -> access token.
 2. Every API call sends `Authorization: Bearer <token>`.
 3. Django verifies signature (JWKS, or HS256 secret for legacy projects), issuer, audience and expiry.

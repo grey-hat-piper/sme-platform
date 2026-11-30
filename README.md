@@ -17,7 +17,7 @@ python manage.py runserver
 # Frontend
 cd ../frontend && npm install && npm run dev
 ```
-In Supabase: Authentication -> disable "Allow new users to sign up", then add the owner user manually.
+Login is a single owner passcode: set `OWNER_PASSCODE_HASH` (never the passcode itself) in `.env` / Vercel. Supabase is used for the database and document storage only.
 ## Documents (Supabase Storage)
 Create a **private** bucket named `sme-documents` and set `SUPABASE_SERVICE_ROLE_KEY` (server only, never in the frontend).
 
@@ -27,5 +27,4 @@ Commit the generated `migrations/` folders (`core`, `finance`, `contracts`, `pro
 ## Deploying on Vercel (multi-service)
 One Vercel project, repo root, two services declared in `vercel.json`: `backend` (Django, served at `/api/*`) and
 `frontend` (Vite, everything else). Set in Vercel project env vars: `DATABASE_URL`, `DJANGO_SECRET_KEY`,
-`SUPABASE_URL`, `OWNER_EMAILS`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (and `SUPABASE_JWT_SECRET`
-only for legacy HS256 projects). Local full-stack run: `vercel dev`.
+`SUPABASE_URL`, `OWNER_PASSCODE_HASH`, `SUPABASE_SERVICE_ROLE_KEY` (documents). Local full-stack run: `vercel dev`.

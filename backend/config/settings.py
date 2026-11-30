@@ -48,7 +48,11 @@ USE_TZ = True
 STATIC_URL = "static/"
 
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": ["apps.accounts.authentication.SupabaseJWTAuthentication"],
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "apps.accounts.authentication.PasscodeTokenAuthentication",
+        "apps.accounts.authentication.SupabaseJWTAuthentication",
+    ],
+    "DEFAULT_THROTTLE_RATES": {"login": "10/min"},
     "DEFAULT_PERMISSION_CLASSES": ["apps.accounts.permissions.IsOwner"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
@@ -64,4 +68,6 @@ SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")  # s
 SUPABASE_BUCKET = os.environ.get("SUPABASE_BUCKET", "sme-documents")  # must be a PRIVATE bucket
 OWNER_EMAILS = [e.strip().lower() for e in os.environ.get("OWNER_EMAILS", "").split(",") if e.strip()]
 
+OWNER_PASSCODE_HASH = os.environ.get("OWNER_PASSCODE_HASH", "")  # pbkdf2 hash; see apps/accounts/passcode.py
+SESSION_TOKEN_HOURS = int(os.environ.get("SESSION_TOKEN_HOURS", "12"))
 DEFAULT_CURRENCY = "GHS"

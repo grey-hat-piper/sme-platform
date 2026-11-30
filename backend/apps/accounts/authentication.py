@@ -60,3 +60,34 @@ class SupabaseJWTAuthentication(BaseAuthentication):
         except jwt.PyJWTError as exc:
             raise exceptions.AuthenticationFailed(f"Invalid token: {exc}")
         return SupabaseUser(claims), claims
+
+
+class OwnerUser:
+    """Principal for passcode login (single owner)."""
+
+    is_authenticated = True
+    is_anonymous = False
+    is_owner = True
+    id = "owner"
+    email = "owner"
+
+    def __str__(self):
+        return "owner"
+
+
+class PasscodeTokenAuthentication(BaseAuthentication):
+    """`Authorization: Bearer <token>` issued by /api/auth/login/. Tokens that are not ours are passed on
+    to the next authenticator (Supabase JWT)."""
+
+    def authenticate_header(self, request):
+        return "Bearer"
+
+    def authenticate(self, request):
+        from . import passcode
+
+        parts = get_authorization_header(request).split()
+        if len(parts) != 2 or parts[0].lower() != b"bearer":
+            return None
+        if passcode.verify_token(parts[1].decode()):
+            return OwnerUser(), None
+        return None
