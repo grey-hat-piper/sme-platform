@@ -5,7 +5,7 @@ import { supabase } from "../lib/supabase";
 const NAV: [string, string, boolean][] = [
   ["Dashboard", "/", true], ["Financial Position", "/financial-position", false],
   ["Cash Book", "/cash-book", true], ["Contracts", "/contracts", true], ["Customers", "/customers", true],
-  ["Procurement", "/procurement", false], ["Suppliers", "/suppliers", false], ["Deliveries", "/deliveries", false],
+  ["Price Comparison", "/price-comparison", true], ["Procurement", "/procurement", true], ["Suppliers", "/suppliers", true], ["Deliveries", "/deliveries", true],
   ["Invoices", "/invoices", false], ["Customer Payments", "/customer-payments", false],
   ["Supplier Payments", "/supplier-payments", false], ["Expenses", "/expenses", false],
   ["Loans & Funding", "/loans-funding", false], ["Reports", "/reports", false],
