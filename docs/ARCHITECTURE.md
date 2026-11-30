@@ -1,4 +1,4 @@
-# SME Business Platform - Architecture (Phase 1)
+# SME Business Platform - Architecture (Phases 1-2)
 
 ## Responsibilities
 | Layer | Role |
@@ -42,3 +42,29 @@ Loan - FundingContribution - OpeningPosition (singleton) - OpeningItem - AuditLo
 - `contract_reference` is free text until the Contract model arrives in Phase 2.
 - Opening items have no per-item reversal after approval; use dated adjustments.
 - Tax, imports, predictive forms, Storage upload endpoints: later phases.
+
+## Phase 2 - Customers and contracts (`apps/contracts`)
+Models: Customer (3 categories, GIFMIS reference as a record only) - Contract (auto ref `SME-YYYY-NNN`, status
+draft -> active -> completed, cancel needs a reason) - ContractItem (per-product specs, qty, unit, estimated cost, selling price) -
+Document (metadata; file in a PRIVATE Supabase Storage bucket) - ContractFundingAllocation.
+
+Rules (`apps/contracts/services.py`):
+- Contract category is derived from the customer, never stored twice.
+- Activating needs at least one product line. Completed/cancelled contracts are locked.
+- Funding allocation records money that is ALREADY in the cash book, so it posts no cash movement and cannot create income.
+  A funding pot cannot be allocated beyond its remaining amount; a loan cannot be allocated beyond its principal. Releasing
+  an allocation needs a reason and restores the amount. Everything is audit-logged.
+- Funding breakdown separates owner investment, owner advance, retained profit, personal loan, company loan (supplier credit: Phase 3)
+  and shows each source's repayable share = allocation / source total x source's outstanding balance.
+- Contract summary is labelled ESTIMATE (budgeted cost vs selling price, no tax). Actuals arrive in Phases 3-4.
+
+API additions: `customers/`, `contracts/` (+ `{id}/items/`, `status/`, `summary/`, `funding/`, `funding-breakdown/`,
+`funding/{alloc}/release/`), `contract-items/{id}/`, `documents/` (+ `request-upload/`, `{id}/download-url/`). No DELETE on contracts/customers.
+
+Documents: Django validates type/size, registers the row and returns a signed upload URL; the browser uploads straight to the
+private bucket; downloads use 5-minute signed URLs. Needs `SUPABASE_SERVICE_ROLE_KEY` (server only) and a private bucket `sme-documents`.
+
+## Inputs for Phase 4 (from "contractor data requirements")
+VAT on purchases and sales, withholding on payment, loans by source, and the profit "share" split are all **configuration**,
+not constants: the 20% VAT and 3% withholding in that note will be seeded as editable TaxConfiguration rows with the source noted,
+not hard-coded (PRD s.14). The share/department split and the Director-confirmed revised price need their rules confirmed with the owner.

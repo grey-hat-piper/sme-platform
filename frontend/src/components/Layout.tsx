@@ -4,7 +4,7 @@ import { supabase } from "../lib/supabase";
 // Navigation from PRD s.22. `ready` marks what exists in the current phase.
 const NAV: [string, string, boolean][] = [
   ["Dashboard", "/", true], ["Financial Position", "/financial-position", false],
-  ["Cash Book", "/cash-book", true], ["Contracts", "/contracts", false], ["Customers", "/customers", false],
+  ["Cash Book", "/cash-book", true], ["Contracts", "/contracts", true], ["Customers", "/customers", true],
   ["Procurement", "/procurement", false], ["Suppliers", "/suppliers", false], ["Deliveries", "/deliveries", false],
   ["Invoices", "/invoices", false], ["Customer Payments", "/customer-payments", false],
   ["Supplier Payments", "/supplier-payments", false], ["Expenses", "/expenses", false],

@@ -18,4 +18,14 @@ python manage.py runserver
 cd ../frontend && npm install && npm run dev
 ```
 In Supabase: Authentication -> disable "Allow new users to sign up", then add the owner user manually.
-Vercel project root directory is `frontend/`; env vars `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` are set. Set `VITE_API_URL` once the Django API is hosted.
+## Documents (Supabase Storage)
+Create a **private** bucket named `sme-documents` and set `SUPABASE_SERVICE_ROLE_KEY` (server only, never in the frontend).
+
+## Migrations
+Commit the generated `migrations/` folders (`core`, `finance`, `contracts`). After pulling Phase 2 run `python manage.py makemigrations contracts && python manage.py migrate`.
+
+## Deploying on Vercel (multi-service)
+One Vercel project, repo root, two services declared in `vercel.json`: `backend` (Django, served at `/api/*`) and
+`frontend` (Vite, everything else). Set in Vercel project env vars: `DATABASE_URL`, `DJANGO_SECRET_KEY`,
+`SUPABASE_URL`, `OWNER_EMAILS`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (and `SUPABASE_JWT_SECRET`
+only for legacy HS256 projects). Local full-stack run: `vercel dev`.

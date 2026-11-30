@@ -1,6 +1,7 @@
 import { supabase } from "./supabase";
 
-const API = import.meta.env.VITE_API_URL ?? "http://localhost:8000/api";
+// Same-origin: on Vercel, /api/* is rewritten to the Django service; locally Vite proxies it.
+const API = "/api";
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const { data } = await supabase.auth.getSession();
