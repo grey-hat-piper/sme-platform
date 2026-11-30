@@ -21,6 +21,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.accounts",
     "apps.finance",
+    "apps.contracts",
 ]
 
 MIDDLEWARE = [
@@ -58,6 +59,8 @@ CORS_ALLOWED_ORIGINS = [o for o in os.environ.get("CORS_ALLOWED_ORIGINS", "").sp
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
 SUPABASE_JWT_SECRET = os.environ.get("SUPABASE_JWT_SECRET", "")
+SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")  # server-side only
+SUPABASE_BUCKET = os.environ.get("SUPABASE_BUCKET", "sme-documents")  # must be a PRIVATE bucket
 OWNER_EMAILS = [e.strip().lower() for e in os.environ.get("OWNER_EMAILS", "").split(",") if e.strip()]
 
 DEFAULT_CURRENCY = "GHS"

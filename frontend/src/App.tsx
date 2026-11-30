@@ -6,6 +6,9 @@ import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import CashBook from "./pages/CashBook";
+import Customers from "./pages/Customers";
+import Contracts from "./pages/Contracts";
+import ContractDetail from "./pages/ContractDetail";
 import ComingSoon from "./pages/ComingSoon";
 
 export default function App() {
@@ -26,6 +29,9 @@ export default function App() {
       <Route element={<Layout email={session.user.email ?? ""} />}>
         <Route index element={<Dashboard />} />
         <Route path="cash-book" element={<CashBook />} />
+        <Route path="customers" element={<Customers />} />
+        <Route path="contracts" element={<Contracts />} />
+        <Route path="contracts/:id" element={<ContractDetail />} />
         <Route path="*" element={<ComingSoon />} />
       </Route>
     </Routes>
