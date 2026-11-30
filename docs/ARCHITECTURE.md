@@ -1,4 +1,4 @@
-# SME Business Platform - Architecture (Phases 1-2)
+# SME Business Platform - Architecture (Phases 1-3)
 
 ## Responsibilities
 | Layer | Role |
@@ -68,3 +68,29 @@ private bucket; downloads use 5-minute signed URLs. Needs `SUPABASE_SERVICE_ROLE
 VAT on purchases and sales, withholding on payment, loans by source, and the profit "share" split are all **configuration**,
 not constants: the 20% VAT and 3% withholding in that note will be seeded as editable TaxConfiguration rows with the source noted,
 not hard-coded (PRD s.14). The share/department split and the Director-confirmed revised price need their rules confirmed with the owner.
+
+## Phase 3 - Procurement, payments, deliveries (`apps/procurement`)
+Models: Supplier - PriceRequirement - SupplierQuotation - Procurement (+ ProcurementItem) - GoodsReceipt (+ items) -
+SupplierPayment - Delivery (+ DeliveryItem). Everything hangs off a ContractItem; there is no general stock.
+
+Rules (`apps/procurement/services.py`):
+- Comparison gives lowest/highest/average unit price, spread, total per supplier (qty x price + transport + charges) and difference
+  from the lowest total. It never selects a supplier: the owner chooses and must record why (audit-logged), even if not the cheapest.
+- Procurement needs an ACTIVE contract, products from that contract, and cannot order above the contract quantity unless the
+  owner authorises the excess with a reason (recorded).
+- Receipt/payment status is derived, never stored. Cannot receive more than ordered; cannot void a receipt that would leave
+  delivered > received.
+- Supplier payments post to the cash book (category `supplier_payment`), cannot exceed the outstanding balance, support deposits,
+  part and final payments, are idempotent with a key, and are reversed (never deleted) with a reason.
+- Unpaid procurement balances are supplier payables and feed the Financial Position liabilities (supplier credit, Scenario G).
+- Deliveries need an active contract; cumulative delivered cannot exceed contract quantity or goods received unless authorised with a reason.
+  Delivery before payment is allowed. Outstanding = required - delivered. Voiding needs a reason.
+- `contracts/{id}/progress/` returns required / ordered / received / delivered / outstanding / actual vs estimated cost per product.
+
+API: `suppliers/`, `price-requirements/` (+ `quotations/`, `comparison/`, `select-supplier/`), `quotations/{id}/`, `procurements/`
+(+ `receipts/`, `payments/`, `cancel/`), `goods-receipts/{id}/void/`, `supplier-payments/` (+ `{id}/void/`), `deliveries/`
+(+ `{id}/void/`, `{id}/note/`), `contracts/{id}/progress/`, `supplier-balances/`.
+
+Phase 3 limits: no PDF/Excel export of the market-price report or printable delivery note yet (data endpoints exist);
+supplier advances paid before goods arrive and "goods bought but not yet delivered" are not yet shown as assets in the position;
+quotation file attachments link to Document records but the upload UI is not built; no Phase 5 predictive pre-filling yet.

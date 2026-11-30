@@ -22,7 +22,7 @@ In Supabase: Authentication -> disable "Allow new users to sign up", then add th
 Create a **private** bucket named `sme-documents` and set `SUPABASE_SERVICE_ROLE_KEY` (server only, never in the frontend).
 
 ## Migrations
-Commit the generated `migrations/` folders (`core`, `finance`, `contracts`). After pulling Phase 2 run `python manage.py makemigrations contracts && python manage.py migrate`.
+Commit the generated `migrations/` folders (`core`, `finance`, `contracts`, `procurement`). After pulling Phase 2/3 run `python manage.py makemigrations contracts procurement && python manage.py migrate`.
 
 ## Deploying on Vercel (multi-service)
 One Vercel project, repo root, two services declared in `vercel.json`: `backend` (Django, served at `/api/*`) and

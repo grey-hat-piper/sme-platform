@@ -9,6 +9,11 @@ import CashBook from "./pages/CashBook";
 import Customers from "./pages/Customers";
 import Contracts from "./pages/Contracts";
 import ContractDetail from "./pages/ContractDetail";
+import Suppliers from "./pages/Suppliers";
+import PriceComparison from "./pages/PriceComparison";
+import Procurement from "./pages/Procurement";
+import ProcurementDetail from "./pages/ProcurementDetail";
+import Deliveries from "./pages/Deliveries";
 import ComingSoon from "./pages/ComingSoon";
 
 export default function App() {
@@ -32,6 +37,11 @@ export default function App() {
         <Route path="customers" element={<Customers />} />
         <Route path="contracts" element={<Contracts />} />
         <Route path="contracts/:id" element={<ContractDetail />} />
+        <Route path="suppliers" element={<Suppliers />} />
+        <Route path="price-comparison" element={<PriceComparison />} />
+        <Route path="procurement" element={<Procurement />} />
+        <Route path="procurement/:id" element={<ProcurementDetail />} />
+        <Route path="deliveries" element={<Deliveries />} />
         <Route path="*" element={<ComingSoon />} />
       </Route>
     </Routes>

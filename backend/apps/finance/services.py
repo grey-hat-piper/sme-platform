@@ -287,6 +287,10 @@ def financial_position(as_of=None) -> dict:
     owner_advances = sum((advance_outstanding(f) for f in
                           FundingContribution.objects.filter(source=FundingSource.OWNER_ADVANCE)), ZERO)
     payables = opening(["supplier_payable"])
+    from django.apps import apps as _apps  # procurement imports finance, so import lazily to avoid a cycle
+    if _apps.is_installed("apps.procurement"):
+        from apps.procurement.services import total_supplier_payables
+        payables += total_supplier_payables()
     other_liab = opening(["unpaid_expense", "tax_liability", "other_liability"])
     total_liabilities = company_loans + personal_loans + owner_advances + payables + other_liab
 
@@ -321,7 +325,7 @@ def financial_position(as_of=None) -> dict:
                 line("Company loans", company_loans, "Principal + charges - repayments, active company loans."),
                 line("Personal loans used for business", personal_loans, "Principal + charges - repayments, active personal loans."),
                 line("Funds advanced by owner", owner_advances, "Owner advances not yet repaid."),
-                line("Supplier payables", payables, "Opening supplier payables (procurement arrives in Phase 3)."),
+                line("Supplier payables", payables, "Opening supplier payables + unpaid balances on procurements (supplier credit)."),
                 line("Other obligations", other_liab, "Opening unpaid expenses, taxes and other liabilities."),
             ],
         },
