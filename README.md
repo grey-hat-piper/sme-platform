@@ -3,7 +3,11 @@
 Django REST API (authoritative business logic) + React/Vite frontend, on Supabase (Postgres, Auth, Storage) and Vercel.
 See `docs/ARCHITECTURE.md`. Currently: **Phase 1 - Foundation & Financial Core**.
 
-## Setup
+## Quick setup
+Windows: `copy .env.example .env`, set `DATABASE_URL`, then `.\setup.ps1` (creates the venv, installs, makes migrations, migrates, runs tests).
+macOS/Linux: same with `./setup.sh`. Check a deployment any time at `/api/health/` (`ready: true` means DB + migrations + passcode are OK).
+
+## Manual setup
 ```bash
 cp .env.example .env          # fill DATABASE_URL (Supabase DB password), OWNER_EMAILS
 # Backend
