@@ -35,9 +35,23 @@ ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 
 # Supabase Postgres is the primary database; SQLite fallback is for local tests only.
+def _database_from_url(url: str) -> dict:
+    """Parse DATABASE_URL with readable errors (the value itself is never printed: it contains a password)."""
+    from django.core.exceptions import ImproperlyConfigured
+
+    url = url.strip()
+    if not url.startswith(("postgresql://", "postgres://")):
+        raise ImproperlyConfigured("DATABASE_URL must start with postgresql:// (copy the full Session pooler URI from Supabase > Connect).")
+    if "[" in url or "]" in url:
+        raise ImproperlyConfigured("DATABASE_URL still has [square brackets]: replace [YOUR-PASSWORD] with the real password, without brackets.")
+    if url.count("@") != 1:
+        raise ImproperlyConfigured("DATABASE_URL must contain exactly one '@'. If the password contains @ : / ? # or %, percent-encode it (@ -> %40, / -> %2F, : -> %3A, # -> %23).")
+    return dj_database_url.parse(url, conn_max_age=60)
+
+
 _db_url = os.environ.get("DATABASE_URL")
 DATABASES = {
-    "default": dj_database_url.parse(_db_url, conn_max_age=60)
+    "default": _database_from_url(_db_url)
     if _db_url
     else {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}
 }
