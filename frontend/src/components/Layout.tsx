@@ -6,10 +6,10 @@ const NAV: [string, string, boolean][] = [
   ["Dashboard", "/", true], ["Financial Position", "/financial-position", false],
   ["Cash Book", "/cash-book", true], ["Contracts", "/contracts", true], ["Customers", "/customers", true],
   ["Price Comparison", "/price-comparison", true], ["Procurement", "/procurement", true], ["Suppliers", "/suppliers", true], ["Deliveries", "/deliveries", true],
-  ["Invoices", "/invoices", false], ["Customer Payments", "/customer-payments", false],
-  ["Supplier Payments", "/supplier-payments", false], ["Expenses", "/expenses", false],
+  ["Invoices", "/invoices", true], ["Customer Payments", "/customer-payments", true],
+  ["Supplier Payments", "/supplier-payments", false], ["Expenses", "/expenses", true],
   ["Loans & Funding", "/loans-funding", false], ["Reports", "/reports", false],
-  ["Import Centre", "/import", false], ["Documents", "/documents", false], ["Settings", "/settings", false],
+  ["Import Centre", "/import", false], ["Documents", "/documents", false], ["Settings", "/settings", true],
 ];
 
 export default function Layout() {

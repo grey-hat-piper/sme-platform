@@ -36,6 +36,7 @@ SYSTEM_CATEGORIES = [
     ("customer_receipt", "Customer receipt", CategoryKind.RECEIPT, True, False),
     ("supplier_payment", "Supplier payment", CategoryKind.PAYMENT, False, False),  # cost of sales, Phase 3/4
     ("expense", "Expense", CategoryKind.PAYMENT, False, True),
+    ("tax_payment", "Tax payment", CategoryKind.PAYMENT, False, True),
     ("owner_contribution", "Owner contribution", CategoryKind.FINANCING, False, False),
     ("owner_advance", "Owner advance", CategoryKind.FINANCING, False, False),
     ("owner_advance_repayment", "Owner advance repayment", CategoryKind.FINANCING, False, False),
@@ -264,6 +265,21 @@ def approve_opening_position(*, as_of_date, actor=""):
 
 # ---------------------------------------------------------------- financial position
 
+def _billing_figures() -> dict:
+    """Receivables, customer advances and VAT payable. Degrades to zero before billing is migrated."""
+    from django.apps import apps as _apps
+    z = {"receivables": ZERO, "customer_advances": ZERO, "vat_payable": ZERO}
+    if not _apps.is_installed("apps.billing"):
+        return z
+    from django.db import DatabaseError, transaction as _tx
+    try:
+        with _tx.atomic():
+            from apps.billing.services import position_figures
+            return position_figures()
+    except DatabaseError:
+        return z
+
+
 def financial_position(as_of=None) -> dict:
     """Simplified balance sheet. Every figure carries a plain-language derivation (PRD s.4)."""
     accounts = FinancialAccount.objects.filter(is_active=True)
@@ -292,7 +308,12 @@ def financial_position(as_of=None) -> dict:
         from apps.procurement.services import total_supplier_payables
         payables += total_supplier_payables()
     other_liab = opening(["unpaid_expense", "tax_liability", "other_liability"])
-    total_liabilities = company_loans + personal_loans + owner_advances + payables + other_liab
+    bill = _billing_figures()
+    receivables += bill["receivables"]
+    total_assets += bill["receivables"]
+    other_liab += bill["vat_payable"]
+    customer_advances = bill["customer_advances"]
+    total_liabilities = company_loans + personal_loans + owner_advances + payables + other_liab + customer_advances
 
     net_position = total_assets - total_liabilities
     investments = _sum(FinancialTransaction.objects.filter(category__code="owner_contribution", status=TxnStatus.POSTED, reversal_of__isnull=True), Direction.IN)
@@ -314,7 +335,7 @@ def financial_position(as_of=None) -> dict:
                 line("Mobile money", by_type["mobile_money"], "Sum of mobile money accounts."),
                 line("Owner-held business funds", by_type["owner_held"], "Business money held by the owner."),
                 line("Other accounts", by_type["other"], "Other configured accounts."),
-                line("Customer receivables", receivables, "Opening receivables (invoices arrive in Phase 4)."),
+                line("Customer receivables", receivables, "Opening receivables + issued invoices not yet settled (cash or withholding)."),
                 line("Supplier advances", supplier_advances, "Opening supplier advances."),
                 line("Other assets", other_assets, "Opening other assets."),
             ],
@@ -326,7 +347,8 @@ def financial_position(as_of=None) -> dict:
                 line("Personal loans used for business", personal_loans, "Principal + charges - repayments, active personal loans."),
                 line("Funds advanced by owner", owner_advances, "Owner advances not yet repaid."),
                 line("Supplier payables", payables, "Opening supplier payables + unpaid balances on procurements (supplier credit)."),
-                line("Other obligations", other_liab, "Opening unpaid expenses, taxes and other liabilities."),
+                line("Customer advances", customer_advances, "Money received from customers not yet applied to an invoice."),
+                line("Other obligations", other_liab, "Opening unpaid expenses and other liabilities, plus VAT collected on invoices not yet remitted."),
             ],
         },
         "equity": {
