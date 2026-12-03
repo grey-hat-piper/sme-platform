@@ -1,0 +1,42 @@
+"""Price sheet = one contract's working sheet, same structure as the owner's Excel:
+market prices from up to 4 stores, supplier, buying / Director / selling prices, totals, profit, VAT, withholding."""
+from django.db import models
+
+from apps.core.models import TimeStamped
+
+MONEY = dict(max_digits=14, decimal_places=2)
+
+
+def default_stores():
+    return ["STORE 1", "STORE 2", "STORE 3", "STORE 4"]
+
+
+class PriceSheet(TimeStamped):
+    title = models.CharField(max_length=200, default="ONLINE MARKET PRICES OF COMPUTERS TO SUPPLY")
+    customer = models.CharField(max_length=200, blank=True)
+    date = models.DateField(null=True, blank=True)
+    store_labels = models.JSONField(default=default_stores)
+    transport = models.DecimalField(default=0, **MONEY)  # "TRANSPORT & ANCILLIARY", added to buying total
+    vat_rate = models.DecimalField(max_digits=6, decimal_places=3, default=20)
+    withholding_rate = models.DecimalField(max_digits=6, decimal_places=3, default=3)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+
+
+class SheetItem(TimeStamped):
+    sheet = models.ForeignKey(PriceSheet, on_delete=models.CASCADE, related_name="items")
+    line_no = models.PositiveIntegerField(default=1)
+    item = models.TextField()
+    quantity = models.DecimalField(max_digits=12, decimal_places=3, default=1)
+    unit = models.CharField(max_length=40, blank=True)
+    store_prices = models.JSONField(default=list)  # list of numbers/null, one per store label
+    supplier = models.CharField(max_length=160, blank=True)
+    phone = models.CharField(max_length=60, blank=True)
+    buying_price = models.DecimalField(null=True, blank=True, **MONEY)
+    director_price = models.DecimalField(null=True, blank=True, **MONEY)
+    selling_price = models.DecimalField(null=True, blank=True, **MONEY)
+
+    class Meta:
+        ordering = ["line_no", "id"]

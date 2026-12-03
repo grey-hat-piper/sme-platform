@@ -7,7 +7,7 @@ Get-Content .env | Where-Object { $_ -match '^\s*[^#\s][^=]*=' } | ForEach-Objec
 Set-Location backend
 if (-not (Test-Path .venv)) { python -m venv .venv }
 & .\.venv\Scripts\python.exe -m pip install -q -r requirements.txt
-& .\.venv\Scripts\python.exe manage.py makemigrations core finance contracts procurement billing
+& .\.venv\Scripts\python.exe manage.py makemigrations core finance contracts procurement billing sheets
 & .\.venv\Scripts\python.exe manage.py migrate
 & .\.venv\Scripts\python.exe manage.py test apps
 Write-Host "`nDone. If tests passed: git add -A; git commit -m 'Add migrations'; git push"

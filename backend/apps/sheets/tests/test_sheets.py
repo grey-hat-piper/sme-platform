@@ -1,0 +1,34 @@
+from decimal import Decimal as D
+
+from django.test import TestCase
+
+from apps.sheets import services as sv
+
+
+def sample():
+    return sv.save_sheet(dict(title="T", transport=D("500"), items=[
+        dict(item="DESKTOP", quantity=D("1"), store_prices=["13899", "12600", "15812", "13000"], buying_price=D("11000"), director_price=D("15440"), selling_price=D("18900")),
+        dict(item="LAPTOP", quantity=D("1"), store_prices=[None, None, None, None], buying_price=D("7500"), director_price=D("11930"), selling_price=D("16800"))]))
+
+
+class Sheets(TestCase):
+    def test_totals_match_excel_formulas(self):
+        t = sv.totals(sample())
+        self.assertEqual((t["total_buying"], t["total_director"], t["total_sale"]), ("19000.00", "27370.00", "35700.00"))
+        self.assertEqual(t["profit"], "8370.00")
+        self.assertEqual((t["vat"], t["net_total"], t["withholding"], t["remaining"]), ("7140.00", "42840.00", "1071.00", "34629.00"))
+        self.assertEqual(t["shared_to_departments"], "7259.00")
+
+    def test_average_ignores_missing_stores(self):
+        s = sample()
+        rows = [sv.item_row(i) for i in s.items.all()]
+        self.assertEqual(rows[0]["avg_price"], "13827.75")
+        self.assertIsNone(rows[1]["avg_price"])
+
+    def test_export_has_formulas_and_roundtrips(self):
+        import io
+        s = sample()
+        data = sv.export_xlsx(s)
+        s2 = sv.import_xlsx(io.BytesIO(data))
+        self.assertEqual(sv.totals(s2), sv.totals(s))
+        self.assertEqual(s2.items.count(), 2)
