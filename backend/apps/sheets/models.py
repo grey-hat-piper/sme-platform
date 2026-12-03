@@ -35,6 +35,7 @@ class SheetItem(TimeStamped):
     supplier = models.CharField(max_length=160, blank=True)
     phone = models.CharField(max_length=60, blank=True)
     buying_price = models.DecimalField(null=True, blank=True, **MONEY)
+    bulk_buying_override = models.DecimalField(null=True, blank=True, **MONEY)  # typed bulk total (e.g. net of transport)
     director_price = models.DecimalField(null=True, blank=True, **MONEY)
     selling_price = models.DecimalField(null=True, blank=True, **MONEY)
 

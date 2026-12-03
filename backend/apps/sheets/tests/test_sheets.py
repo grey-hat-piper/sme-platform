@@ -32,3 +32,11 @@ class Sheets(TestCase):
         s2 = sv.import_xlsx(io.BytesIO(data))
         self.assertEqual(sv.totals(s2), sv.totals(s))
         self.assertEqual(s2.items.count(), 2)
+
+    def test_bulk_override_absorbs_transport(self):
+        s = sv.save_sheet(dict(title="T", transport=D("500"), items=[
+            dict(item="A", quantity=D("1"), buying_price=D("11000")),
+            dict(item="B", quantity=D("1"), buying_price=D("9000"), bulk_buying_override=D("8500"))]))
+        self.assertEqual(sv.totals(s)["total_buying"], "20000.00")
+        s2 = sv.import_xlsx(__import__("io").BytesIO(sv.export_xlsx(s)))
+        self.assertEqual(sv.totals(s2)["total_buying"], "20000.00")
