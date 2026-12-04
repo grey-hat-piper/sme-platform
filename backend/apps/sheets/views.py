@@ -29,7 +29,7 @@ class SheetSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PriceSheet
-        fields = ["id", "title", "customer", "date", "store_labels", "transport", "vat_rate", "withholding_rate", "notes",
+        fields = ["id", "title", "customer", "date", "store_labels", "transport", "vat_rate", "withholding_rate", "status", "notes",
                   "items", "computed_items", "totals", "updated_at"]
 
     def get_computed_items(self, o): return [services.item_row(i) for i in o.items.all()]
@@ -68,3 +68,43 @@ class SheetViewSet(viewsets.ModelViewSet):
             return Response(SheetSerializer(services.import_xlsx(f)).data, status=201)
         except Exception as e:  # unreadable or unexpected layout
             return Response({"detail": f"Could not read this file: {e}"}, status=400)
+
+
+# ---- directory views: everything below is derived from the sheets, nothing extra to enter ----
+from rest_framework.decorators import api_view  # noqa: E402
+
+
+@api_view(["GET"])
+def suppliers_directory(request):
+    out = {}
+    for i in SheetItem.objects.select_related("sheet").exclude(supplier="").order_by("sheet__updated_at"):
+        d = out.setdefault(i.supplier.strip().upper(), dict(name=i.supplier.strip(), phone="", sheets=set(), items=0, total_bought=services.D("0"), last_used=None))
+        d["phone"] = i.phone or d["phone"]
+        d["sheets"].add(i.sheet_id)
+        d["items"] += 1
+        b = services.bulk_buying(i)
+        d["total_bought"] += b or services.D("0")
+        d["last_used"] = str(i.sheet.updated_at.date())
+    rows = [dict(d, sheets=len(d["sheets"]), total_bought=str(d["total_bought"])) for d in out.values()]
+    return Response(sorted(rows, key=lambda r: r["name"]))
+
+
+@api_view(["GET"])
+def items_directory(request):
+    out = {}
+    for i in SheetItem.objects.select_related("sheet").order_by("sheet__updated_at", "id"):
+        key = " ".join(i.item.lower().split())
+        if not key:
+            continue
+        d = out.setdefault(key, dict(item=i.item, unit=i.unit, history=[]))
+        row = services.item_row(i)
+        d["history"].append(dict(sheet=i.sheet.title, sheet_id=i.sheet_id, date=str(i.sheet.updated_at.date()), quantity=str(i.quantity), supplier=i.supplier,
+                                 avg_market_price=row["avg_price"], buying_price=str(i.buying_price) if i.buying_price is not None else None,
+                                 director_price=str(i.director_price) if i.director_price is not None else None,
+                                 selling_price=str(i.selling_price) if i.selling_price is not None else None))
+    rows = []
+    for d in out.values():
+        last = d["history"][-1]
+        rows.append(dict(item=d["item"], unit=d["unit"], times_used=len(d["history"]), last_buying_price=last["buying_price"],
+                         last_selling_price=last["selling_price"], last_supplier=last["supplier"], history=list(reversed(d["history"]))))
+    return Response(sorted(rows, key=lambda r: r["item"].lower()))

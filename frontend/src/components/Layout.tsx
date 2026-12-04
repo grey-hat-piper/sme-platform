@@ -3,10 +3,7 @@ import { setToken } from "../lib/api";
 
 // Navigation from PRD s.22. `ready` marks what exists in the current phase.
 const NAV: [string, string, boolean][] = [
-  ["Price Sheets", "/", true], ["Contracts", "/contracts", true], ["Customers", "/customers", true],
-  ["Suppliers", "/suppliers", true], ["Procurement", "/procurement", true], ["Deliveries", "/deliveries", true],
-  ["Invoices", "/invoices", true], ["Customer Payments", "/customer-payments", true], ["Expenses", "/expenses", true],
-  ["Cash Book", "/cash-book", true], ["Settings", "/settings", true],
+  ["Price Sheets", "/", true], ["Suppliers", "/suppliers", true], ["Items & Prices", "/items", true],
 ];
 
 export default function Layout() {

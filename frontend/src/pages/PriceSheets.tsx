@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ghs, upload } from "../lib/api";
 import { Empty, Panel, btn } from "../components/ui";
 
-type Sheet = { id: number; title: string; customer: string; date: string | null; updated_at: string; items: unknown[]; totals: { total_sale: string; profit: string } };
+type Sheet = { id: number; title: string; customer: string; date: string | null; updated_at: string; items: unknown[]; status: string; totals: { total_sale: string; profit: string } };
 
 export default function PriceSheets() {
   const nav = useNavigate();
@@ -29,10 +29,10 @@ export default function PriceSheets() {
       {(imp.error || create.error) && <p className="text-sm text-red-600">{String(imp.error || create.error)}</p>}
       <Panel title="Saved sheets">
         {!list.data?.results.length ? <Empty>No sheets yet. Create one, or import your existing Excel file.</Empty> : (
-          <table className="w-full text-sm"><thead className="text-left text-slate-500"><tr><th>Title</th><th>Customer</th><th>Items</th><th className="text-right">Total sale</th>
+          <table className="w-full text-sm"><thead className="text-left text-slate-500"><tr><th>Title</th><th>Customer</th><th>Status</th><th>Items</th><th className="text-right">Total sale</th>
             <th className="text-right">Profit</th><th>Updated</th><th></th></tr></thead>
             <tbody>{list.data.results.map((s) => (<tr key={s.id} className="border-t"><td className="py-2"><Link className="text-accent" to={`/sheets/${s.id}`}>{s.title}</Link></td>
-              <td>{s.customer}</td><td>{s.items.length}</td><td className="text-right">{ghs(s.totals.total_sale)}</td><td className="text-right">{ghs(s.totals.profit)}</td>
+              <td>{s.customer}</td><td className="capitalize">{s.status}</td><td>{s.items.length}</td><td className="text-right">{ghs(s.totals.total_sale)}</td><td className="text-right">{ghs(s.totals.profit)}</td>
               <td>{s.updated_at.slice(0, 10)}</td><td><button className="text-accent" onClick={() => dup.mutate(s.id)}>Duplicate</button></td></tr>))}</tbody></table>)}
       </Panel>
     </div>

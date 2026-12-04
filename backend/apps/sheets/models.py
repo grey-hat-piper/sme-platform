@@ -19,6 +19,8 @@ class PriceSheet(TimeStamped):
     transport = models.DecimalField(default=0, **MONEY)  # "TRANSPORT & ANCILLIARY", added to buying total
     vat_rate = models.DecimalField(max_digits=6, decimal_places=3, default=20)
     withholding_rate = models.DecimalField(max_digits=6, decimal_places=3, default=3)
+    status = models.CharField(max_length=12, default="quoting",
+                              choices=[("quoting", "Quoting"), ("purchased", "Purchased"), ("delivered", "Delivered"), ("paid", "Paid")])
     notes = models.TextField(blank=True)
 
     class Meta:

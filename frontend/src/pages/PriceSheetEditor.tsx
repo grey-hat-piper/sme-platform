@@ -7,7 +7,7 @@ import { btn, input } from "../components/ui";
 type Item = { item: string; quantity: string; unit: string; store_prices: (string | null)[]; supplier: string; phone: string;
   buying_price: string | null; bulk_buying_override: string | null; director_price: string | null; selling_price: string | null };
 type Sheet = { id: number; title: string; customer: string; date: string | null; store_labels: string[]; transport: string; vat_rate: string; withholding_rate: string;
-  notes: string; items: Item[]; totals: Record<string, string> };
+  status: string; notes: string; items: Item[]; totals: Record<string, string> };
 
 const blank = (n: number): Item => ({ item: "", quantity: "1", unit: "", store_prices: Array(n).fill(null), supplier: "", phone: "", buying_price: null, bulk_buying_override: null, director_price: null, selling_price: null });
 const N = (v: string | null) => (v === null || v === "" ? null : Number(v));
@@ -58,7 +58,8 @@ export default function PriceSheetEditor() {
       </div>
       {save.error && <p className="text-sm text-red-600">{String(save.error)}</p>}
       <input className={input + " text-lg font-semibold"} value={s.title} onChange={(e) => edit({ title: e.target.value })} />
-      <div className="grid gap-3 sm:grid-cols-4 text-sm">
+      <div className="grid gap-3 sm:grid-cols-5 text-sm">
+        <label>Status<select className={input} value={s.status} onChange={(e) => edit({ status: e.target.value })}>{["quoting", "purchased", "delivered", "paid"].map((x) => <option key={x} value={x}>{x}</option>)}</select></label>
         <label>Customer<input className={input} value={s.customer} onChange={(e) => edit({ customer: e.target.value })} /></label>
         <label>Date<input type="date" className={input} value={s.date ?? ""} onChange={(e) => edit({ date: e.target.value })} /></label>
         <label>VAT %<input type="number" step="0.001" className={input} value={s.vat_rate} onChange={(e) => edit({ vat_rate: e.target.value })} /></label>
