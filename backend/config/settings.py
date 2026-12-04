@@ -56,7 +56,9 @@ def _database_from_url(url: str) -> dict:
         raise ImproperlyConfigured("DATABASE_URL must contain exactly one '@'. Percent-encode special characters in the password (@ -> %40, / -> %2F, : -> %3A, # -> %23, % -> %25).")
     cfg = dj_database_url.parse(url, conn_max_age=0, engine="django.db.backends.postgresql")
     if str(cfg.get("PORT")) != "6543":
-        raise ImproperlyConfigured("DATABASE_URL must use the Supabase transaction pooler on port 6543.")
+        raise ImproperlyConfigured(
+            f"DATABASE_URL must use the Supabase transaction pooler on port 6543, but port {cfg.get('PORT') or 'none (defaults to 5432)'} "
+            f"was found on host '{cfg.get('HOST')}'. Edit DATABASE_URL (in .env, or the shell) so it ends with ...pooler.supabase.com:6543/postgres")
     # Transaction pooler: a fresh connection per request, and no server-side cursors.
     cfg["CONN_MAX_AGE"] = 0
     cfg["DISABLE_SERVER_SIDE_CURSORS"] = True
