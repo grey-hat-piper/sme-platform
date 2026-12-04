@@ -18,7 +18,8 @@ import Expenses from "./pages/Expenses";
 import Settings from "./pages/Settings";
 import PriceSheets from "./pages/PriceSheets";
 import PriceSheetEditor from "./pages/PriceSheetEditor";
-import { Items, Suppliers as SupplierDir } from "./pages/Directory";
+import { Items } from "./pages/Directory";
+import { Products, Stores, Suppliers as SupplierDir } from "./pages/Master";
 import ComingSoon from "./pages/ComingSoon";
 
 export default function App() {
@@ -36,6 +37,8 @@ export default function App() {
         <Route path="contracts/:id" element={<ContractDetail />} />
         <Route path="suppliers" element={<SupplierDir />} />
         <Route path="items" element={<Items />} />
+        <Route path="products" element={<Products />} />
+        <Route path="stores" element={<Stores />} />
         <Route path="price-comparison" element={<PriceComparison />} />
         <Route path="procurement" element={<Procurement />} />
         <Route path="procurement/:id" element={<ProcurementDetail />} />

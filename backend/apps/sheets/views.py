@@ -5,7 +5,7 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
 from . import services
-from .models import PriceSheet, SheetItem
+from .models import PriceSheet, Product, SheetItem, Store, Supplier
 
 M = dict(max_digits=14, decimal_places=2, required=False, allow_null=True)
 
@@ -17,9 +17,49 @@ class ItemSerializer(serializers.ModelSerializer):
     bulk_buying_override = serializers.DecimalField(**M)
     store_prices = serializers.ListField(child=serializers.CharField(allow_null=True, allow_blank=True), required=False)
 
+    product = serializers.PrimaryKeyRelatedField(queryset=Product.objects.all(), required=False, allow_null=True)
+    supplier_ref = serializers.PrimaryKeyRelatedField(queryset=Supplier.objects.all(), required=False, allow_null=True)
+
     class Meta:
         model = SheetItem
-        fields = ["item", "quantity", "unit", "store_prices", "supplier", "phone", "buying_price", "bulk_buying_override", "director_price", "selling_price"]
+        fields = ["product", "supplier_ref", "item", "quantity", "unit", "store_prices", "supplier", "phone", "buying_price", "bulk_buying_override", "director_price", "selling_price"]
+
+
+class SupplierSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Supplier
+        fields = ["id", "name", "phone", "location", "notes", "is_active"]
+
+
+class ProductSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Product
+        fields = ["id", "name", "description", "unit", "is_active"]
+
+
+class StoreSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Store
+        fields = ["id", "name", "notes", "is_active"]
+
+
+class MasterViewSet(viewsets.ModelViewSet):
+    pagination_class = None  # small reference lists: return everything
+
+
+class SupplierViewSet(MasterViewSet):
+    queryset = Supplier.objects.all()
+    serializer_class = SupplierSerializer
+
+
+class ProductViewSet(MasterViewSet):
+    queryset = Product.objects.all()
+    serializer_class = ProductSerializer
+
+
+class StoreViewSet(MasterViewSet):
+    queryset = Store.objects.all()
+    serializer_class = StoreSerializer
 
 
 class SheetSerializer(serializers.ModelSerializer):

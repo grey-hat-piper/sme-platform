@@ -11,6 +11,39 @@ def default_stores():
     return ["STORE 1", "STORE 2", "STORE 3", "STORE 4"]
 
 
+class Supplier(TimeStamped):
+    """'COMPANY BOUGHT FROM' + 'PHONE NUMBER' columns."""
+    name = models.CharField(max_length=160, unique=True)
+    phone = models.CharField(max_length=60, blank=True)
+    location = models.CharField(max_length=160, blank=True)
+    notes = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["name"]
+
+
+class Product(TimeStamped):
+    """'ITEM' + 'UNIT' columns: what you supply (e.g. LAPTOP: HP 15-FD0467TU, i5, 8GB RAM...)."""
+    name = models.CharField(max_length=200)  # short name, e.g. "HP 15 Laptop i5"
+    description = models.TextField(blank=True)  # full specification shown on the sheet
+    unit = models.CharField(max_length=40, blank=True)  # LAPTOP, DESKTOP, PCS ...
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["name"]
+
+
+class Store(TimeStamped):
+    """'STORE 1..n' columns: the shops/websites you take market prices from."""
+    name = models.CharField(max_length=120, unique=True)
+    notes = models.CharField(max_length=255, blank=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["name"]
+
+
 class PriceSheet(TimeStamped):
     title = models.CharField(max_length=200, default="ONLINE MARKET PRICES OF COMPUTERS TO SUPPLY")
     customer = models.CharField(max_length=200, blank=True)
@@ -30,6 +63,8 @@ class PriceSheet(TimeStamped):
 class SheetItem(TimeStamped):
     sheet = models.ForeignKey(PriceSheet, on_delete=models.CASCADE, related_name="items")
     line_no = models.PositiveIntegerField(default=1)
+    product = models.ForeignKey(Product, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    supplier_ref = models.ForeignKey(Supplier, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     item = models.TextField()
     quantity = models.DecimalField(max_digits=12, decimal_places=3, default=1)
     unit = models.CharField(max_length=40, blank=True)

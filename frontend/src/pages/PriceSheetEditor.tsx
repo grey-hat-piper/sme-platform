@@ -4,14 +4,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, download, ghs } from "../lib/api";
 import { btn, input } from "../components/ui";
 
-type Item = { item: string; quantity: string; unit: string; store_prices: (string | null)[]; supplier: string; phone: string;
+type Item = { product: number | null; supplier_ref: number | null; item: string; quantity: string; unit: string; store_prices: (string | null)[]; supplier: string; phone: string;
   buying_price: string | null; bulk_buying_override: string | null; director_price: string | null; selling_price: string | null };
 type Sheet = { id: number; title: string; customer: string; date: string | null; store_labels: string[]; transport: string; vat_rate: string; withholding_rate: string;
   status: string; notes: string; items: Item[]; totals: Record<string, string> };
 
-const blank = (n: number): Item => ({ item: "", quantity: "1", unit: "", store_prices: Array(n).fill(null), supplier: "", phone: "", buying_price: null, bulk_buying_override: null, director_price: null, selling_price: null });
+const blank = (n: number): Item => ({ product: null, supplier_ref: null, item: "", quantity: "1", unit: "", store_prices: Array(n).fill(null), supplier: "", phone: "", buying_price: null, bulk_buying_override: null, director_price: null, selling_price: null });
 const N = (v: string | null) => (v === null || v === "" ? null : Number(v));
 const mul = (q: string, p: string | null) => (N(p) === null ? null : Number(q) * Number(p));
+type Prod = { id: number; name: string; description: string; unit: string };
+type Sup = { id: number; name: string; phone: string };
 const cell = "border px-1.5 py-1 text-sm bg-white w-full";
 
 export default function PriceSheetEditor() {
@@ -19,6 +21,9 @@ export default function PriceSheetEditor() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["sheet", id], queryFn: () => api<Sheet>(`/price-sheets/${id}/`) });
+  const products = useQuery({ queryKey: ["master", "products"], queryFn: () => api<Prod[]>("/master/products/") });
+  const suppliers = useQuery({ queryKey: ["master", "suppliers"], queryFn: () => api<Sup[]>("/master/suppliers/") });
+  const stores = useQuery({ queryKey: ["master", "stores"], queryFn: () => api<{ id: number; name: string }[]>("/master/stores/") });
   const [s, setS] = useState<Sheet | null>(null);
   const [saved, setSaved] = useState(true);
   useEffect(() => { if (q.data) { setS(q.data); setSaved(true); } }, [q.data]);
@@ -66,22 +71,29 @@ export default function PriceSheetEditor() {
         <label>Withholding %<input type="number" step="0.001" className={input} value={s.withholding_rate} onChange={(e) => edit({ withholding_rate: e.target.value })} /></label>
       </div>
 
+      <datalist id="store-names">{stores.data?.map((x) => <option key={x.id} value={x.name} />)}</datalist>
       <div className="overflow-x-auto bg-white border rounded-lg">
         <table className="text-sm min-w-[1400px]">
           <thead className="bg-slate-100 text-left"><tr>
             <th className="p-1.5">S/N</th><th>ITEM</th><th>QTY</th><th>UNIT</th>
-            {s.store_labels.map((l, k) => <th key={k}><input className={cell + " font-medium"} value={l} onChange={(e) => edit({ store_labels: s.store_labels.map((x, j) => (j === k ? e.target.value : x)) })} /></th>)}
+            {s.store_labels.map((l, k) => <th key={k}><input list="store-names" className={cell + " font-medium"} value={l} onChange={(e) => edit({ store_labels: s.store_labels.map((x, j) => (j === k ? e.target.value : x)) })} /></th>)}
             <th>AVG UNIT PRICE</th><th>COMPANY BOUGHT FROM</th><th>PHONE</th><th>BUYING UNIT</th><th>BULK BUYING</th><th>BUYING UNIT (DIRECTOR)</th><th>BULK (DIRECTOR)</th><th>SELLING UNIT</th><th>BULK SALE</th><th></th></tr></thead>
           <tbody>{s.items.map((it, i) => (
             <tr key={i} className="border-t align-top">
               <td className="p-1.5">{i + 1}</td>
-              <td className="min-w-72"><textarea rows={2} className={cell} value={it.item} onChange={(e) => setItem(i, { item: e.target.value })} /></td>
+              <td className="min-w-72">
+                <select className={cell + " mb-1"} value={it.product ?? ""} onChange={(e) => { const p = products.data?.find((x) => x.id === Number(e.target.value));
+                  setItem(i, p ? { product: p.id, item: `${p.unit ? p.unit + ": " : ""}${p.description || p.name}`, unit: p.unit || it.unit } : { product: null }); }}>
+                  <option value="">Choose a product…</option>{products.data?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+                <textarea rows={2} className={cell} value={it.item} onChange={(e) => setItem(i, { item: e.target.value })} /></td>
               <td className="w-16"><input type="number" step="0.001" className={cell} value={it.quantity} onChange={(e) => setItem(i, { quantity: e.target.value })} /></td>
               <td className="w-24"><input className={cell} value={it.unit} onChange={(e) => setItem(i, { unit: e.target.value })} /></td>
               {Array.from({ length: n }, (_, k) => <td key={k} className="w-24"><input type="number" step="0.01" className={cell} value={it.store_prices[k] ?? ""} onChange={(e) => setStore(i, k, e.target.value)} /></td>)}
               <td className="px-2 whitespace-nowrap">{avg(it) === null ? "-" : ghs(avg(it)!)}</td>
-              <td className="w-32"><input className={cell} value={it.supplier} onChange={(e) => setItem(i, { supplier: e.target.value })} /></td>
-              <td className="w-32"><input className={cell} value={it.phone} onChange={(e) => setItem(i, { phone: e.target.value })} /></td>
+              <td className="w-40"><select className={cell} value={it.supplier_ref ?? ""} onChange={(e) => { const p = suppliers.data?.find((x) => x.id === Number(e.target.value));
+                setItem(i, p ? { supplier_ref: p.id, supplier: p.name, phone: p.phone } : { supplier_ref: null, supplier: "", phone: "" }); }}>
+                <option value="">Choose supplier…</option>{suppliers.data?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></td>
+              <td className="w-32 px-2">{it.phone}</td>
               <td className="w-28"><input type="number" step="0.01" className={cell} value={it.buying_price ?? ""} onChange={(e) => setItem(i, { buying_price: e.target.value || null })} /></td>
               <td className="w-28"><input type="number" step="0.01" className={cell} title="Calculated as qty × unit price. Type a value to override (e.g. net of transport); clear to go back."
                 placeholder={mul(it.quantity, it.buying_price)?.toFixed(2) ?? ""} value={it.bulk_buying_override ?? ""} onChange={(e) => setItem(i, { bulk_buying_override: e.target.value || null })} /></td>
