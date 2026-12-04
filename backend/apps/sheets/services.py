@@ -20,13 +20,21 @@ def num(v):
         return None
 
 
+def bulk_buying(i: SheetItem):
+    """Typed override wins (the owner sometimes nets transport out of a line); otherwise quantity x buying price."""
+    if i.bulk_buying_override is not None:
+        return m(i.bulk_buying_override)
+    return m(i.quantity * i.buying_price) if i.buying_price is not None else None
+
+
 def item_row(i: SheetItem) -> dict:
     prices = [num(p) for p in (i.store_prices or [])]
     have = [p for p in prices if p is not None]
     q = i.quantity
     f = lambda a, b: m(q * b) if b is not None else None  # noqa: E731
+    bulk = bulk_buying(i)
     return {"avg_price": str(m(sum(have) / len(have))) if have else None,
-            "bulk_buying": str(f(q, i.buying_price)) if i.buying_price is not None else None,
+            "bulk_buying": str(bulk) if bulk is not None else None,
             "director_bulk": str(f(q, i.director_price)) if i.director_price is not None else None,
             "bulk_sale": str(f(q, i.selling_price)) if i.selling_price is not None else None}
 
@@ -34,7 +42,7 @@ def item_row(i: SheetItem) -> dict:
 def totals(sheet: PriceSheet) -> dict:
     items = list(sheet.items.all())
     z = D("0")
-    buy = sum((m(i.quantity * i.buying_price) for i in items if i.buying_price is not None), z) + sheet.transport
+    buy = sum((bulk_buying(i) or z for i in items), z) + sheet.transport
     director = sum((m(i.quantity * i.director_price) for i in items if i.director_price is not None), z)
     sale = sum((m(i.quantity * i.selling_price) for i in items if i.selling_price is not None), z)
     vat = m(sale * sheet.vat_rate / 100)
@@ -89,7 +97,8 @@ def import_xlsx(file) -> PriceSheet:
             store_prices=[str(num(ws.cell(r, c).value)) if num(ws.cell(r, c).value) is not None else None for _, c in stores],
             supplier=str(get(r, "COMPANY BOUGHT FROM") or ""), phone=str(get(r, "PHONE NUMBER") or ""),
             buying_price=num(get(r, "BUYING UNIT PRICE")), director_price=num(get(r, "BUYING UNIT PRICE(TO DIRECTOR)")),
-            selling_price=num(get(r, "ACTUAL SELLING UNIT PRICE"))))
+            selling_price=num(get(r, "ACTUAL SELLING UNIT PRICE")),
+            bulk_buying_override=(num(get(r, "BULK BUYING PRICE")) if not str(get(r, "BULK BUYING PRICE") or "").startswith("=") else None)))
         r += 1
     return save_sheet(dict(title=str(title), store_labels=[k for k, _ in stores] or ["STORE 1"], transport=transport,
                            date=date.today(), items=items))
@@ -127,7 +136,7 @@ def export_xlsx(sheet: PriceSheet) -> bytes:
         ws.cell(r, 10, i.supplier); ws.cell(r, 11, i.phone)
         for col, val in ((12, i.buying_price), (14, i.director_price), (16, i.selling_price)):
             if val is not None: ws.cell(r, col, float(val))
-        ws.cell(r, 13, f"=C{r}*L{r}"); ws.cell(r, 15, f"=N{r}*C{r}"); ws.cell(r, 17, f"=C{r}*P{r}")
+        ws.cell(r, 13, float(i.bulk_buying_override) if i.bulk_buying_override is not None else f"=C{r}*L{r}"); ws.cell(r, 15, f"=N{r}*C{r}"); ws.cell(r, 17, f"=C{r}*P{r}")
         r += 1
     last = max(r - 1, 3)
     ws.cell(r, 2, "TRANSPORT & ANCILLIARY"); ws.cell(r, 13, float(sheet.transport))

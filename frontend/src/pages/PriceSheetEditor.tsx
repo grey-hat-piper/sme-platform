@@ -5,11 +5,11 @@ import { api, download, ghs } from "../lib/api";
 import { btn, input } from "../components/ui";
 
 type Item = { item: string; quantity: string; unit: string; store_prices: (string | null)[]; supplier: string; phone: string;
-  buying_price: string | null; director_price: string | null; selling_price: string | null };
+  buying_price: string | null; bulk_buying_override: string | null; director_price: string | null; selling_price: string | null };
 type Sheet = { id: number; title: string; customer: string; date: string | null; store_labels: string[]; transport: string; vat_rate: string; withholding_rate: string;
   notes: string; items: Item[]; totals: Record<string, string> };
 
-const blank = (n: number): Item => ({ item: "", quantity: "1", unit: "", store_prices: Array(n).fill(null), supplier: "", phone: "", buying_price: null, director_price: null, selling_price: null });
+const blank = (n: number): Item => ({ item: "", quantity: "1", unit: "", store_prices: Array(n).fill(null), supplier: "", phone: "", buying_price: null, bulk_buying_override: null, director_price: null, selling_price: null });
 const N = (v: string | null) => (v === null || v === "" ? null : Number(v));
 const mul = (q: string, p: string | null) => (N(p) === null ? null : Number(q) * Number(p));
 const cell = "border px-1.5 py-1 text-sm bg-white w-full";
@@ -25,7 +25,7 @@ export default function PriceSheetEditor() {
 
   const save = useMutation({
     mutationFn: (d: Sheet) => api<Sheet>(`/price-sheets/${id}/`, { method: "PUT", body: JSON.stringify({ ...d, date: d.date || null,
-      items: d.items.map((i) => ({ ...i, buying_price: N(i.buying_price), director_price: N(i.director_price), selling_price: N(i.selling_price) })) }) }),
+      items: d.items.map((i) => ({ ...i, buying_price: N(i.buying_price), bulk_buying_override: N(i.bulk_buying_override), director_price: N(i.director_price), selling_price: N(i.selling_price) })) }) }),
     onSuccess: (d) => { setS(d); setSaved(true); qc.setQueryData(["sheet", id], d); qc.invalidateQueries({ queryKey: ["sheets"] }); },
   });
   const del = useMutation({ mutationFn: () => api(`/price-sheets/${id}/`, { method: "DELETE" }).catch(() => null), onSuccess: () => { qc.invalidateQueries({ queryKey: ["sheets"] }); nav("/"); } });
@@ -38,7 +38,8 @@ export default function PriceSheetEditor() {
 
   // live totals, same formulas as the Excel sheet
   const sum = (f: (i: Item) => number | null) => s.items.reduce((t, i) => t + (f(i) ?? 0), 0);
-  const buy = sum((i) => mul(i.quantity, i.buying_price)) + Number(s.transport || 0);
+  const bulk = (i: Item) => (N(i.bulk_buying_override) !== null ? Number(i.bulk_buying_override) : mul(i.quantity, i.buying_price));
+  const buy = sum(bulk) + Number(s.transport || 0);
   const dir = sum((i) => mul(i.quantity, i.director_price));
   const sale = sum((i) => mul(i.quantity, i.selling_price));
   const vat = (sale * Number(s.vat_rate)) / 100, wht = (sale * Number(s.withholding_rate)) / 100, remaining = sale - wht;
@@ -81,7 +82,8 @@ export default function PriceSheetEditor() {
               <td className="w-32"><input className={cell} value={it.supplier} onChange={(e) => setItem(i, { supplier: e.target.value })} /></td>
               <td className="w-32"><input className={cell} value={it.phone} onChange={(e) => setItem(i, { phone: e.target.value })} /></td>
               <td className="w-28"><input type="number" step="0.01" className={cell} value={it.buying_price ?? ""} onChange={(e) => setItem(i, { buying_price: e.target.value || null })} /></td>
-              <td className="px-2 whitespace-nowrap">{mul(it.quantity, it.buying_price) === null ? "" : ghs(mul(it.quantity, it.buying_price)!)}</td>
+              <td className="w-28"><input type="number" step="0.01" className={cell} title="Calculated as qty × unit price. Type a value to override (e.g. net of transport); clear to go back."
+                placeholder={mul(it.quantity, it.buying_price)?.toFixed(2) ?? ""} value={it.bulk_buying_override ?? ""} onChange={(e) => setItem(i, { bulk_buying_override: e.target.value || null })} /></td>
               <td className="w-28"><input type="number" step="0.01" className={cell} value={it.director_price ?? ""} onChange={(e) => setItem(i, { director_price: e.target.value || null })} /></td>
               <td className="px-2 whitespace-nowrap">{mul(it.quantity, it.director_price) === null ? "" : ghs(mul(it.quantity, it.director_price)!)}</td>
               <td className="w-28"><input type="number" step="0.01" className={cell} value={it.selling_price ?? ""} onChange={(e) => setItem(i, { selling_price: e.target.value || null })} /></td>

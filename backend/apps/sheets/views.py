@@ -14,11 +14,12 @@ class ItemSerializer(serializers.ModelSerializer):
     buying_price = serializers.DecimalField(**M)
     director_price = serializers.DecimalField(**M)
     selling_price = serializers.DecimalField(**M)
+    bulk_buying_override = serializers.DecimalField(**M)
     store_prices = serializers.ListField(child=serializers.CharField(allow_null=True, allow_blank=True), required=False)
 
     class Meta:
         model = SheetItem
-        fields = ["item", "quantity", "unit", "store_prices", "supplier", "phone", "buying_price", "director_price", "selling_price"]
+        fields = ["item", "quantity", "unit", "store_prices", "supplier", "phone", "buying_price", "bulk_buying_override", "director_price", "selling_price"]
 
 
 class SheetSerializer(serializers.ModelSerializer):
