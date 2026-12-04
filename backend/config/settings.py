@@ -43,12 +43,19 @@ def _database_from_url(url: str) -> dict:
 
     url = url.strip()
     if not url.startswith(("postgresql://", "postgres://")):
-        raise ImproperlyConfigured("DATABASE_URL must start with postgresql:// (copy the full Session pooler URI from Supabase > Connect).")
+        raise ImproperlyConfigured("DATABASE_URL must start with postgresql:// (copy the pooler URI from Supabase > Connect; port 6543 = transaction pooler).")
     if "[" in url or "]" in url:
         raise ImproperlyConfigured("DATABASE_URL still has [square brackets]: replace [YOUR-PASSWORD] with the real password, without brackets.")
     if url.count("@") != 1:
         raise ImproperlyConfigured("DATABASE_URL must contain exactly one '@'. If the password contains @ : / ? # or %, percent-encode it (@ -> %40, / -> %2F, : -> %3A, # -> %23).")
-    return dj_database_url.parse(url, conn_max_age=60)
+    cfg = dj_database_url.parse(url, conn_max_age=0)
+    if cfg.get("PORT") in (6543, "6543"):
+        # Supabase TRANSACTION pooler (port 6543): no persistent connections, no server-side cursors, no prepared statements.
+        cfg["DISABLE_SERVER_SIDE_CURSORS"] = True
+        cfg.setdefault("OPTIONS", {})["prepare_threshold"] = None
+    else:
+        cfg["CONN_MAX_AGE"] = 60
+    return cfg
 
 
 _db_url = os.environ.get("DATABASE_URL")
