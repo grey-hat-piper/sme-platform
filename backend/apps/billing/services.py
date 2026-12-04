@@ -468,7 +468,7 @@ def tax_summary(date_from=None, date_to=None) -> dict:
         return qs
 
     sales = rng(Invoice.objects.filter(status=InvoiceStatus.ISSUED))
-    out_vat = sales.aggregate(t=Sum("vat_amount"))["t"] or ZERO
+    out_vat = money(sales.aggregate(t=Sum("vat_amount"))["t"] or ZERO)
     adjusted = [dict(invoice=i.reference, original=str(i.original_vat), adjusted=str(i.vat_amount), reason=i.vat_adjust_reason)
                 for i in sales if i.vat_adjusted]
     prule = active_rule(TaxKind.VAT_PURCHASE)
@@ -479,11 +479,11 @@ def tax_summary(date_from=None, date_to=None) -> dict:
         exp_vat += money(e.amount * prate / (100 + prate))
     po_base = sum((proc.po_total(po) for po in rng(Procurement.objects.exclude(status=POStatus.CANCELLED), "purchase_date")), ZERO)
     po_vat = money(po_base * prate / (100 + prate)) if inclusive else pct(po_base, prate)
-    wht = rng(CustomerPayment.objects.filter(voided=False)).aggregate(t=Sum("withholding_amount"))["t"] or ZERO
-    paid = rng(TaxPayment.objects.filter(voided=False, tax_kind="vat_sales")).aggregate(t=Sum("amount"))["t"] or ZERO
+    wht = money(rng(CustomerPayment.objects.filter(voided=False)).aggregate(t=Sum("withholding_amount"))["t"] or ZERO)
+    paid = money(rng(TaxPayment.objects.filter(voided=False, tax_kind="vat_sales")).aggregate(t=Sum("amount"))["t"] or ZERO)
     input_vat = exp_vat + po_vat
     return {"period": {"from": str(date_from) if date_from else None, "to": str(date_to) if date_to else None},
-            "output_vat_on_sales": str(out_vat), "taxable_sales": str(sales.aggregate(t=Sum("subtotal"))["t"] or ZERO),
+            "output_vat_on_sales": str(out_vat), "taxable_sales": str(money(sales.aggregate(t=Sum("subtotal"))["t"] or ZERO)),
             "input_vat_expenses": str(exp_vat), "input_vat_procurement_estimate": str(po_vat),
             "input_vat_total_estimate": str(input_vat), "net_vat_estimate": str(out_vat - input_vat),
             "vat_payments_made": str(paid), "withholding_deducted_by_customers": str(wht),

@@ -1,3 +1,4 @@
+from decimal import Decimal
 from rest_framework import serializers
 
 from apps.core.models import AuditLog
@@ -57,7 +58,7 @@ class ManualTransactionInput(serializers.Serializer):
     """Manual cash-book entry. Financing/transfer categories have dedicated endpoints."""
     account = serializers.PrimaryKeyRelatedField(queryset=FinancialAccount.objects.all())
     direction = serializers.ChoiceField(choices=["in", "out"])
-    amount = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=0.01)
+    amount = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=Decimal("0.01"))
     category_code = serializers.ChoiceField(choices=["customer_receipt", "supplier_payment", "expense", "adjustment"])
     date = serializers.DateField()
     description = serializers.CharField(max_length=255, allow_blank=True, required=False, default="")
@@ -68,7 +69,7 @@ class ManualTransactionInput(serializers.Serializer):
 class TransferInput(serializers.Serializer):
     from_account = serializers.PrimaryKeyRelatedField(queryset=FinancialAccount.objects.all())
     to_account = serializers.PrimaryKeyRelatedField(queryset=FinancialAccount.objects.all())
-    amount = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=0.01)
+    amount = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=Decimal("0.01"))
     date = serializers.DateField()
     description = serializers.CharField(max_length=255, allow_blank=True, required=False, default="")
     idempotency_key = serializers.CharField(max_length=80, required=False, allow_null=True, default=None)
@@ -98,7 +99,7 @@ class LoanSerializer(serializers.ModelSerializer):
 
 class RepaymentInput(serializers.Serializer):
     account = serializers.PrimaryKeyRelatedField(queryset=FinancialAccount.objects.all())
-    amount = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=0.01)
+    amount = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=Decimal("0.01"))
     date = serializers.DateField()
     description = serializers.CharField(max_length=255, allow_blank=True, required=False, default="")
 

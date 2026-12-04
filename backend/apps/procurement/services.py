@@ -374,6 +374,7 @@ def delivery_note(d: Delivery) -> dict:
 
 def contract_progress(contract: Contract) -> dict:
     """Per product: required, ordered, received, delivered and what is outstanding (PRD s.10)."""
+    q3 = lambda d: str(Decimal(d).quantize(Decimal("0.001")))  # noqa: E731
     rows = []
     for ci in contract.items.all():
         ordered, received, delivered = ordered_for(ci), received_for(ci), delivered_for(ci)
@@ -381,11 +382,11 @@ def contract_progress(contract: Contract) -> dict:
         actual_cost = sum((p.line_total for p in pos), ZERO)
         rows.append({
             "contract_item": ci.id, "line_no": ci.line_no, "description": ci.description, "unit": ci.unit,
-            "quantity_required": str(ci.quantity_required), "quantity_ordered": str(ordered),
-            "quantity_received": str(received), "quantity_delivered": str(delivered),
-            "outstanding_to_deliver": str(ci.quantity_required - delivered),
-            "still_to_order": str(max(ci.quantity_required - ordered, QZERO)),
-            "awaiting_receipt": str(ordered - received), "received_not_delivered": str(received - delivered),
+            "quantity_required": q3(ci.quantity_required), "quantity_ordered": q3(ordered),
+            "quantity_received": q3(received), "quantity_delivered": q3(delivered),
+            "outstanding_to_deliver": q3(ci.quantity_required - delivered),
+            "still_to_order": q3(max(ci.quantity_required - ordered, QZERO)),
+            "awaiting_receipt": q3(ordered - received), "received_not_delivered": q3(received - delivered),
             "actual_procurement_cost": str(actual_cost), "estimated_cost": str(ci.estimated_total_cost),
             "fully_delivered": delivered >= ci.quantity_required,
         })

@@ -1,3 +1,4 @@
+from decimal import Decimal
 from rest_framework import serializers
 
 from apps.contracts.models import Contract, ContractItem
@@ -44,7 +45,7 @@ class SelectInput(serializers.Serializer):
 
 class POItemInput(serializers.Serializer):
     contract_item = serializers.PrimaryKeyRelatedField(queryset=ContractItem.objects.all())
-    quantity_ordered = serializers.DecimalField(max_digits=12, decimal_places=3, min_value=0.001)
+    quantity_ordered = serializers.DecimalField(max_digits=12, decimal_places=3, min_value=Decimal("0.001"))
     agreed_unit_price = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=0)
 
 
@@ -97,7 +98,7 @@ class ReasonInput(serializers.Serializer):
 
 class ReceiptItemInput(serializers.Serializer):
     procurement_item = serializers.PrimaryKeyRelatedField(queryset=ProcurementItem.objects.all())
-    quantity_received = serializers.DecimalField(max_digits=12, decimal_places=3, min_value=0.001)
+    quantity_received = serializers.DecimalField(max_digits=12, decimal_places=3, min_value=Decimal("0.001"))
 
 
 class ReceiptInput(serializers.Serializer):
@@ -119,7 +120,7 @@ class ReceiptSerializer(serializers.ModelSerializer):
 
 
 class PaymentInput(serializers.Serializer):
-    amount = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=0.01)
+    amount = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=Decimal("0.01"))
     date = serializers.DateField()
     account = serializers.PrimaryKeyRelatedField(queryset=FinancialAccount.objects.all())
     kind = serializers.ChoiceField(choices=["deposit", "part", "final"], required=False, default="part")
@@ -143,7 +144,7 @@ class PaymentSerializer(serializers.ModelSerializer):
 
 class DeliveryItemInput(serializers.Serializer):
     contract_item = serializers.PrimaryKeyRelatedField(queryset=ContractItem.objects.all())
-    quantity_delivered = serializers.DecimalField(max_digits=12, decimal_places=3, min_value=0.001)
+    quantity_delivered = serializers.DecimalField(max_digits=12, decimal_places=3, min_value=Decimal("0.001"))
 
 
 class DeliveryInput(serializers.Serializer):

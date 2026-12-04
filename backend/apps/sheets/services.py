@@ -67,6 +67,7 @@ def save_sheet(data: dict, sheet: PriceSheet | None = None) -> PriceSheet:
         sheet.items.all().delete()  # working document: items are replaced as a set
     for n, it in enumerate(items, 1):
         SheetItem.objects.create(sheet=sheet, line_no=n, **it)
+    sheet.refresh_from_db()  # normalise field types (e.g. defaults) exactly as stored
     return sheet
 
 
@@ -145,9 +146,9 @@ def export_xlsx(sheet: PriceSheet) -> bytes:
     ws.cell(t, 13, f"=SUM(M3:M{r})"); ws.cell(t, 15, f"=SUM(O3:O{last})"); ws.cell(t, 17, f"=SUM(Q3:Q{last})")
     ws.cell(t + 1, 16, "NET TOTAL"); ws.cell(t + 1, 17, f"=Q{t}+Q{t+2}")
     ws.cell(t + 2, 2, "PROFIT"); ws.cell(t + 2, 3, f"=O{t}-M{t}")
-    ws.cell(t + 2, 16, f"VAT({sheet.vat_rate.normalize():f}%)"); ws.cell(t + 2, 17, f"={sheet.vat_rate}%*Q{t}")
+    ws.cell(t + 2, 16, f"VAT({D(str(sheet.vat_rate)).normalize():f}%)"); ws.cell(t + 2, 17, f"={sheet.vat_rate}%*Q{t}")
     ws.cell(t + 3, 2, "SHARED TO DEPARTMENTS"); ws.cell(t + 3, 3, f"=Q{t+4}-O{t}")
-    ws.cell(t + 3, 16, f"WITHHOLDINGS({sheet.withholding_rate.normalize():f}%)"); ws.cell(t + 3, 17, f"=Q{t}*{sheet.withholding_rate}%")
+    ws.cell(t + 3, 16, f"WITHHOLDINGS({D(str(sheet.withholding_rate)).normalize():f}%)"); ws.cell(t + 3, 17, f"=Q{t}*{sheet.withholding_rate}%")
     ws.cell(t + 4, 16, "REMAINING"); ws.cell(t + 4, 17, f"=Q{t}-Q{t+3}")
     for row in ws.iter_rows(min_row=3, max_row=t + 4, min_col=5, max_col=17):
         for c in row:

@@ -95,6 +95,7 @@ class Payments(BillingBase):
         self.assertEqual(bs.invoice_outstanding(inv), D("28800.00"))
         self.assertEqual(fin.account_balance(self.bank), D("100000.00"))
         bs.void_invoice(inv, reason="mistake")
+        inv.refresh_from_db()
         self.assertEqual(bs.invoice_status(inv), "void")
 
 

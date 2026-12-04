@@ -57,6 +57,7 @@ class ContractCreation(TestCase):  # Scenario A
         services.change_status(c, "completed")
         with self.assertRaises(services.ContractError):  # completed is final
             services.change_status(c, "active")
+        c.refresh_from_db()
         with self.assertRaises(services.ContractError):
             services.require_editable(c)
 
