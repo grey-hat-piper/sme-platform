@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ghs } from "../lib/api";
+import ContractProfit from "./ContractProfit";
 import { Empty, Field, Panel, btn, input } from "../components/ui";
 
 type Item = { id: number; line_no: number; description: string; specifications: string; quantity_required: string; unit: string;
@@ -63,6 +64,8 @@ export default function ContractDetail() {
         </div>
         <p className="text-xs text-slate-500 mt-2">{s.basis}</p>
       </Panel>
+
+      <ContractProfit id={id!} />
 
       <Panel title="Product lines">
         {!items.data?.length ? <Empty>No products yet. Add the first line below.</Empty> : (

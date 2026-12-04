@@ -13,6 +13,12 @@ import PriceComparison from "./pages/PriceComparison";
 import Procurement from "./pages/Procurement";
 import ProcurementDetail from "./pages/ProcurementDetail";
 import Deliveries from "./pages/Deliveries";
+import Invoices from "./pages/Invoices";
+import CustomerPayments from "./pages/CustomerPayments";
+import Expenses from "./pages/Expenses";
+import Settings from "./pages/Settings";
+import PriceSheets from "./pages/PriceSheets";
+import PriceSheetEditor from "./pages/PriceSheetEditor";
 import ComingSoon from "./pages/ComingSoon";
 
 export default function App() {
@@ -22,7 +28,8 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<Dashboard />} />
+        <Route index element={<PriceSheets />} />
+        <Route path="sheets/:id" element={<PriceSheetEditor />} />
         <Route path="cash-book" element={<CashBook />} />
         <Route path="customers" element={<Customers />} />
         <Route path="contracts" element={<Contracts />} />
@@ -32,6 +39,10 @@ export default function App() {
         <Route path="procurement" element={<Procurement />} />
         <Route path="procurement/:id" element={<ProcurementDetail />} />
         <Route path="deliveries" element={<Deliveries />} />
+        <Route path="invoices" element={<Invoices />} />
+        <Route path="customer-payments" element={<CustomerPayments />} />
+        <Route path="expenses" element={<Expenses />} />
+        <Route path="settings" element={<Settings />} />
         <Route path="*" element={<ComingSoon />} />
       </Route>
     </Routes>

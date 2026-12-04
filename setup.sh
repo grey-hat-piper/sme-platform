@@ -6,7 +6,7 @@ set -a; . ./.env; set +a
 cd backend
 [ -d .venv ] || python3 -m venv .venv
 .venv/bin/pip install -q -r requirements.txt
-.venv/bin/python manage.py makemigrations core finance contracts procurement
+.venv/bin/python manage.py makemigrations core finance contracts procurement billing sheets
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py test apps
 echo "Done. If tests passed: git add -A && git commit -m 'Add migrations' && git push"

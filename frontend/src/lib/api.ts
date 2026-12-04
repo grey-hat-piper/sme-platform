@@ -30,3 +30,24 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export const ghs = (v: string | number) =>
   new Intl.NumberFormat("en-GH", { style: "currency", currency: "GHS" }).format(Number(v));
+
+/** Download a file from the API (needs the auth header, so a plain link will not work). */
+export async function download(path: string, filename: string) {
+  const token = getToken();
+  const res = await fetch(`${API}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!res.ok) throw new Error("Download failed");
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement("a"), { href: url, download: filename });
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export async function upload<T>(path: string, file: File): Promise<T> {
+  const token = getToken();
+  const fd = new FormData();
+  fd.append("file", file);
+  const res = await fetch(`${API}${path}`, { method: "POST", body: fd, headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.detail ?? "Upload failed");
+  return body;
+}
