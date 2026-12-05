@@ -6,6 +6,7 @@ const I = (d: string) => (
   <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
 );
 const ICON = {
+  dashboard: I("M4 20V10M10 20V4M16 20v-7M22 20H2"),
   contracts: I("M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6"),
   customers: I("M16 19v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1M10 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 19v-1a3 3 0 0 0-2-2.8M16 5.2a3 3 0 0 1 0 5.6"),
   products: I("M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"),
@@ -14,7 +15,7 @@ const ICON = {
   history: I("M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2"),
 };
 const NAV: [string, string, ReactNode][] = [
-  ["Contracts", "/", ICON.contracts], ["Customers", "/customers", ICON.customers], ["Products", "/products", ICON.products],
+  ["Dashboard", "/", ICON.dashboard], ["Contracts", "/contracts", ICON.contracts], ["Customers", "/customers", ICON.customers], ["Products", "/products", ICON.products],
   ["Suppliers", "/suppliers", ICON.suppliers], ["Market Stores", "/stores", ICON.stores], ["Price History", "/items", ICON.history],
 ];
 
@@ -28,7 +29,7 @@ export default function Layout() {
   useEffect(() => { try { localStorage.setItem("sme_nav_collapsed", collapsed ? "1" : "0"); } catch { /* ignore */ } }, [collapsed]);
   useEffect(() => { const f = (e: KeyboardEvent) => e.key === "Escape" && setDrawer(false); window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, []);
 
-  const title = NAV.find(([, to]) => (to === "/" ? pathname === "/" || pathname.startsWith("/contracts") : pathname.startsWith(to)))?.[0] ?? "Strategic Merchants";
+  const title = NAV.find(([, to]) => (to === "/" ? pathname === "/" : pathname.startsWith(to)))?.[0] ?? "Strategic Merchants";
   const menuBtn = "p-2 rounded hover:bg-slate-200 text-slate-700";
 
   return (
@@ -43,7 +44,7 @@ export default function Layout() {
         <nav className="flex-1 overflow-y-auto p-2 space-y-1">
           {NAV.map(([label, to, icon]) => (
             <NavLink key={to} to={to} end={to === "/"} title={label}
-              className={({ isActive }) => `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm ${collapsed ? "md:justify-center md:px-0" : ""} ${isActive || (to === "/" && pathname.startsWith("/contracts")) ? "bg-navy-700 text-white" : "hover:bg-navy-800"}`}>
+              className={({ isActive }) => `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm ${collapsed ? "md:justify-center md:px-0" : ""} ${isActive ? "bg-navy-700 text-white" : "hover:bg-navy-800"}`}>
               {icon}<span className={collapsed ? "md:hidden" : ""}>{label}</span>
             </NavLink>
           ))}

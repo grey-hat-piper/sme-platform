@@ -179,3 +179,12 @@ def items_directory(request):
         rows.append(dict(item=d["item"], unit=d["unit"], times_used=len(d["history"]), last_buying_price=last["buying_price"],
                          last_selling_price=last["selling_price"], last_supplier=last["supplier"], history=list(reversed(d["history"]))))
     return Response(sorted(rows, key=lambda r: r["item"].lower()))
+
+
+@api_view(["GET"])
+def dashboard(request):
+    from datetime import date as _d, timedelta
+    r = request.query_params.get("range", "all")
+    today = _d.today()
+    start = {"year": _d(today.year, 1, 1), "6m": today - timedelta(days=183), "3m": today - timedelta(days=92)}.get(r)
+    return Response(services.dashboard(start, None))

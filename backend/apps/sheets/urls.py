@@ -12,5 +12,6 @@ router.register("price-sheets", views.SheetViewSet, basename="price-sheet")
 from django.urls import path  # noqa: E402
 
 urlpatterns = router.urls + [
+    path("dashboard/", views.dashboard),
     path("directory/items/", views.items_directory),
 ]

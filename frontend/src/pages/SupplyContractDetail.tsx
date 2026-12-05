@@ -21,7 +21,7 @@ export default function SupplyContractDetail() {
       delivery_date: d.delivery_date || null, purchased_date: d.purchased_date || null, delivered_date: d.delivered_date || null, paid_date: d.paid_date || null }) }),
     onSuccess: (d) => { setC(d); setDirty(false); qc.setQueryData(["supply-contract", id], d); refresh(); },
   });
-  const del = useMutation({ mutationFn: () => api(`/supply-contracts/${id}/`, { method: "DELETE" }).catch(() => null), onSuccess: () => { refresh(); nav("/"); } });
+  const del = useMutation({ mutationFn: () => api(`/supply-contracts/${id}/`, { method: "DELETE" }).catch(() => null), onSuccess: () => { refresh(); nav("/contracts"); } });
   if (!c) return <p className="text-sm text-slate-500">Loading…</p>;
   const edit = (p: Partial<SC>) => { setC({ ...c, ...p }); setDirty(true); };
   const t = c.summary.totals;
@@ -32,7 +32,7 @@ export default function SupplyContractDetail() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap justify-between items-center gap-2">
-        <Link to="/" className="text-sm text-accent">← All contracts</Link>
+        <Link to="/contracts" className="text-sm text-accent">← All contracts</Link>
         <div className="flex items-center gap-2"><span className="text-xs text-slate-500">{dirty ? "Unsaved changes" : "Saved"}</span>
           <button className={btn} disabled={!dirty || save.isPending} onClick={() => save.mutate(c)}>Save details</button></div>
       </div>

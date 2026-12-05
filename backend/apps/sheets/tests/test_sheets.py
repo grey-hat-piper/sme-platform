@@ -54,3 +54,18 @@ class Contracts(TestCase):
         self.assertIsNotNone(c.purchased_date)
         self.assertIsNone(c.delivered_date)
         self.assertEqual(sv.contract_summary(c)["items"], 0)
+
+
+class DashboardTests(TestCase):
+    def test_dashboard_totals(self):
+        c = sv.create_contract(dict(title="A"))
+        sv.save_sheet(dict(title="A", transport=D("0"), items=[dict(item="X", quantity=D("2"), buying_price=D("10"), director_price=D("15"), selling_price=D("20"))]), c.sheet)
+        c2 = sv.create_contract(dict(title="B"))
+        sv.update_contract(c2, dict(status="paid"))
+        d = sv.dashboard()
+        self.assertEqual(d["kpis"]["contracts"], 2)
+        self.assertEqual(d["kpis"]["sale"], "40.00")
+        self.assertEqual(d["kpis"]["profit"], "10.00")
+        self.assertEqual(d["by_status"]["paid"]["count"], 1)
+        self.assertEqual(d["top_products"][0]["name"], "X")
+        self.assertEqual(len(d["monthly"]), 1)

@@ -201,3 +201,69 @@ def contract_summary(c: SupplyContract) -> dict:
     if sheet is None:
         return {"items": 0, "sheet_id": None, "totals": None}
     return {"items": sheet.items.count(), "sheet_id": sheet.pk, "totals": totals(sheet)}
+
+
+def dashboard(date_from=None, date_to=None) -> dict:
+    """Sales picture across contracts. 'Sales' = total selling price (quantity x selling price) of each contract's sheet.
+    A contract is placed in time by its contract date (or the day it was created)."""
+    from collections import defaultdict
+
+    cs = SupplyContract.objects.select_related("customer", "sheet").prefetch_related("sheet__items")
+    rows = []
+    for c in cs:
+        when = c.contract_date or c.created_at.date()
+        if (date_from and when < date_from) or (date_to and when > date_to):
+            continue
+        sheet = getattr(c, "sheet", None)
+        t = totals(sheet) if sheet else None
+        rows.append((c, when, sheet, t))
+    z = D("0")
+    f = lambda t, k: D(t[k]) if t else z  # noqa: E731
+    sale = sum((f(t, "total_sale") for *_, t in rows), z)
+    cost = sum((f(t, "total_buying") for *_, t in rows), z)
+    profit = sum((f(t, "profit") for *_, t in rows), z)
+    by_status = {s: dict(count=0, sale=z) for s in STAGES}
+    monthly = defaultdict(lambda: dict(sale=z, cost=z, profit=z, count=0))
+    customers = defaultdict(lambda: dict(sale=z, count=0))
+    products = defaultdict(lambda: dict(sale=z, qty=z))
+    contracts = []
+    today = date.today()
+    upcoming = []
+    for c, when, sheet, t in rows:
+        s = f(t, "total_sale")
+        by_status[c.status]["count"] += 1
+        by_status[c.status]["sale"] += s
+        m = monthly[when.strftime("%Y-%m")]
+        m["sale"] += s; m["cost"] += f(t, "total_buying"); m["profit"] += f(t, "profit"); m["count"] += 1
+        cu = customers[c.customer.name if c.customer else "No customer"]
+        cu["sale"] += s; cu["count"] += 1
+        if sheet:
+            for i in sheet.items.all():
+                if i.selling_price is not None:
+                    key = (i.product.name if i.product_id else i.item)[:60]
+                    products[key]["sale"] += m_(i.quantity * i.selling_price)
+                    products[key]["qty"] += i.quantity
+        contracts.append(dict(id=c.id, reference=c.reference, title=c.title, customer=c.customer.name if c.customer else "", status=c.status,
+                              sale=str(s), profit=str(f(t, "profit")),
+                              margin=str(m_(f(t, "profit") / f(t, "total_director") * 100)) if f(t, "total_director") else None))
+        if c.delivery_date and c.status in ("quoting", "purchased"):
+            upcoming.append(dict(id=c.id, reference=c.reference, title=c.title, delivery_date=str(c.delivery_date),
+                                 days=(c.delivery_date - today).days, sale=str(s)))
+    top = lambda d, n=6: sorted(([k, dict((a, str(b)) for a, b in v.items())] for k, v in d.items()), key=lambda kv: -D(kv[1]["sale"]))[:n]  # noqa: E731
+    paid_sale = by_status["paid"]["sale"]
+    return {
+        "range": {"from": str(date_from) if date_from else None, "to": str(date_to) if date_to else None},
+        "kpis": {"contracts": len(rows), "sale": str(sale), "cost": str(cost), "profit": str(profit),
+                 "margin_pct": str(m_(profit / sale * 100)) if sale else None,
+                 "avg_contract": str(m_(sale / len(rows))) if rows else "0.00",
+                 "paid": str(paid_sale), "outstanding": str(sale - paid_sale)},
+        "by_status": {k: dict(count=v["count"], sale=str(v["sale"])) for k, v in by_status.items()},
+        "monthly": [dict(month=k, **{a: str(b) if a != "count" else b for a, b in v.items()}) for k, v in sorted(monthly.items())],
+        "top_customers": [dict(name=k, **v) for k, v in top(customers)],
+        "top_products": [dict(name=k, **v) for k, v in top(products, 8)],
+        "contracts": sorted(contracts, key=lambda r: -D(r["sale"])),
+        "upcoming": sorted(upcoming, key=lambda r: r["days"])[:6],
+    }
+
+
+m_ = m  # short alias used above

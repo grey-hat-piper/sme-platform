@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router-dom";
 import { getToken } from "./lib/api";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
+import Dashboard from "./pages/Dashboard";
 import SupplyContracts from "./pages/SupplyContracts";
 import SupplyContractDetail from "./pages/SupplyContractDetail";
 import { Items } from "./pages/Directory";
@@ -16,7 +17,7 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<SupplyContracts />} />
+        <Route index element={<Dashboard />} />
         <Route path="contracts" element={<SupplyContracts />} />
         <Route path="contracts/:id" element={<SupplyContractDetail />} />
         <Route path="customers" element={<Customers />} />
