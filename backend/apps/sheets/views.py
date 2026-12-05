@@ -5,7 +5,7 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
 from . import services
-from .models import PriceSheet, Product, SheetItem, Store, Supplier
+from .models import Customer, PriceSheet, Product, SheetItem, Store, Supplier, SupplyContract
 
 M = dict(max_digits=14, decimal_places=2, required=False, allow_null=True)
 
@@ -22,7 +22,7 @@ class ItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SheetItem
-        fields = ["product", "supplier_ref", "item", "quantity", "unit", "store_prices", "supplier", "phone", "buying_price", "bulk_buying_override", "director_price", "selling_price"]
+        fields = ["product", "supplier_ref", "item", "brand", "quantity", "unit", "store_prices", "supplier", "phone", "buying_price", "bulk_buying_override", "director_price", "selling_price"]
 
 
 class SupplierSerializer(serializers.ModelSerializer):
@@ -34,13 +34,34 @@ class SupplierSerializer(serializers.ModelSerializer):
 class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
-        fields = ["id", "name", "description", "unit", "is_active"]
+        fields = ["id", "name", "brand", "description", "unit", "is_active"]
 
 
 class StoreSerializer(serializers.ModelSerializer):
     class Meta:
         model = Store
         fields = ["id", "name", "notes", "is_active"]
+
+
+class CustomerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Customer
+        fields = ["id", "name", "phone", "location", "notes", "is_active"]
+
+
+class ContractSerializer(serializers.ModelSerializer):
+    customer_name = serializers.CharField(source="customer.name", read_only=True, default="")
+    summary = serializers.SerializerMethodField()
+    reference = serializers.CharField(read_only=True)
+
+    class Meta:
+        model = SupplyContract
+        fields = ["id", "reference", "title", "customer", "customer_name", "contract_date", "delivery_date", "delivery_location", "status",
+                  "purchased_date", "delivered_date", "paid_date", "notes", "summary", "created_at"]
+
+    def get_summary(self, o): return services.contract_summary(o)
+    def create(self, v): return services.create_contract(dict(v))
+    def update(self, inst, v): return services.update_contract(inst, dict(v))
 
 
 class MasterViewSet(viewsets.ModelViewSet):
@@ -55,6 +76,16 @@ class SupplierViewSet(MasterViewSet):
 class ProductViewSet(MasterViewSet):
     queryset = Product.objects.all()
     serializer_class = ProductSerializer
+
+
+class CustomerViewSet(MasterViewSet):
+    queryset = Customer.objects.all()
+    serializer_class = CustomerSerializer
+
+
+class ContractViewSet(viewsets.ModelViewSet):
+    queryset = SupplyContract.objects.select_related("customer", "sheet").prefetch_related("sheet__items")
+    serializer_class = ContractSerializer
 
 
 class StoreViewSet(MasterViewSet):

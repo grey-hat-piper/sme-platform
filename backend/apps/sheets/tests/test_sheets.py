@@ -40,3 +40,17 @@ class Sheets(TestCase):
         self.assertEqual(sv.totals(s)["total_buying"], "20000.00")
         s2 = sv.import_xlsx(__import__("io").BytesIO(sv.export_xlsx(s)))
         self.assertEqual(sv.totals(s2)["total_buying"], "20000.00")
+
+
+class Contracts(TestCase):
+    def test_contract_gets_reference_sheet_and_stage_dates(self):
+        c = sv.create_contract(dict(title="Provisions for office"))
+        c2 = sv.create_contract(dict(title="Laptops"))
+        self.assertTrue(c.reference.startswith("SME-") and c.reference.endswith("-001"))
+        self.assertTrue(c2.reference.endswith("-002"))
+        self.assertEqual(c.sheet.title, "Provisions for office")
+        self.assertIsNone(c.purchased_date)
+        sv.update_contract(c, dict(status="purchased"))
+        self.assertIsNotNone(c.purchased_date)
+        self.assertIsNone(c.delivered_date)
+        self.assertEqual(sv.contract_summary(c)["items"], 0)

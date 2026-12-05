@@ -56,6 +56,8 @@ function Master({ title, hint, path, fields }: { title: string; hint: string; pa
 export const Suppliers = () => <Master title="Suppliers" path="suppliers" hint="Companies you buy from (“Company bought from” and “Phone number” on the sheet)."
   fields={[{ key: "name", label: "Company name", required: true }, { key: "phone", label: "Phone number" }, { key: "location", label: "Location" }, { key: "notes", label: "Notes", long: true }]} />;
 export const Products = () => <Master title="Products" path="products" hint="Items you supply. The full specification is what prints on the sheet."
-  fields={[{ key: "name", label: "Short name", required: true }, { key: "unit", label: "Unit (e.g. LAPTOP, DESKTOP)" }, { key: "description", label: "Full item description / specification", long: true }]} />;
+  fields={[{ key: "name", label: "Short name", required: true }, { key: "brand", label: "Brand" }, { key: "unit", label: "Unit (e.g. LAPTOP, DESKTOP)" }, { key: "description", label: "Full item description / specification", long: true }]} />;
 export const Stores = () => <Master title="Stores" path="stores" hint="The shops or websites you take market prices from (the STORE columns)."
   fields={[{ key: "name", label: "Store name", required: true }, { key: "notes", label: "Notes (website, branch…)" }]} />;
+export const Customers = () => <Master title="Customers" path="customers" hint="Who your supply contracts are with."
+  fields={[{ key: "name", label: "Customer name", required: true }, { key: "phone", label: "Phone number" }, { key: "location", label: "Location" }, { key: "notes", label: "Notes", long: true }]} />;

@@ -26,6 +26,7 @@ class Supplier(TimeStamped):
 class Product(TimeStamped):
     """'ITEM' + 'UNIT' columns: what you supply (e.g. LAPTOP: HP 15-FD0467TU, i5, 8GB RAM...)."""
     name = models.CharField(max_length=200)  # short name, e.g. "HP 15 Laptop i5"
+    brand = models.CharField(max_length=120, blank=True)
     description = models.TextField(blank=True)  # full specification shown on the sheet
     unit = models.CharField(max_length=40, blank=True)  # LAPTOP, DESKTOP, PCS ...
     is_active = models.BooleanField(default=True)
@@ -44,7 +45,39 @@ class Store(TimeStamped):
         ordering = ["name"]
 
 
+class Customer(TimeStamped):
+    """Who the contract is with (ministry, school, company...)."""
+    name = models.CharField(max_length=200, unique=True)
+    phone = models.CharField(max_length=60, blank=True)
+    location = models.CharField(max_length=160, blank=True)
+    notes = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["name"]
+
+
+class SupplyContract(TimeStamped):
+    """The general details of one supplies contract. Its working sheet (prices, totals) is `sheet`."""
+    reference = models.CharField(max_length=30, unique=True, blank=True)
+    title = models.CharField(max_length=200)
+    customer = models.ForeignKey(Customer, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    contract_date = models.DateField(null=True, blank=True)
+    delivery_date = models.DateField(null=True, blank=True)  # deadline / expected delivery
+    delivery_location = models.CharField(max_length=200, blank=True)
+    status = models.CharField(max_length=12, default="quoting",
+                              choices=[("quoting", "Quoting"), ("purchased", "Purchased"), ("delivered", "Delivered"), ("paid", "Paid")])
+    purchased_date = models.DateField(null=True, blank=True)
+    delivered_date = models.DateField(null=True, blank=True)
+    paid_date = models.DateField(null=True, blank=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
 class PriceSheet(TimeStamped):
+    contract = models.OneToOneField(SupplyContract, null=True, blank=True, on_delete=models.CASCADE, related_name="sheet")
     title = models.CharField(max_length=200, default="ONLINE MARKET PRICES OF COMPUTERS TO SUPPLY")
     customer = models.CharField(max_length=200, blank=True)
     date = models.DateField(null=True, blank=True)
@@ -66,6 +99,7 @@ class SheetItem(TimeStamped):
     product = models.ForeignKey(Product, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     supplier_ref = models.ForeignKey(Supplier, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     item = models.TextField()
+    brand = models.CharField(max_length=120, blank=True)
     quantity = models.DecimalField(max_digits=12, decimal_places=3, default=1)
     unit = models.CharField(max_length=40, blank=True)
     store_prices = models.JSONField(default=list)  # list of numbers/null, one per store label

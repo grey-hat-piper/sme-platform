@@ -4,7 +4,7 @@ from datetime import date
 
 from django.db import transaction
 
-from .models import PriceSheet, SheetItem
+from .models import PriceSheet, SheetItem, Store, SupplyContract
 
 
 def m(v) -> D:
@@ -129,7 +129,7 @@ def export_xlsx(sheet: PriceSheet) -> bytes:
     for n, i in enumerate(items):
         sp = (i.store_prices or []) + [None] * 4
         ws.cell(r, 1, n + 1)
-        ws.cell(r, 2, i.item).alignment = Alignment(wrap_text=True, vertical="top")
+        ws.cell(r, 2, f"{i.item} ({i.brand})" if i.brand else i.item).alignment = Alignment(wrap_text=True, vertical="top")
         ws.cell(r, 3, float(i.quantity)); ws.cell(r, 4, i.unit)
         for k in range(4):
             v = num(sp[k]); ws.cell(r, 5 + k, float(v) if v is not None else "-")
@@ -159,3 +159,45 @@ def export_xlsx(sheet: PriceSheet) -> bytes:
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
+
+
+STAGES = ["quoting", "purchased", "delivered", "paid"]
+
+
+def next_reference(year: int) -> str:
+    prefix = f"SME-{year}-"
+    n = 0
+    for ref in SupplyContract.objects.filter(reference__startswith=prefix).values_list("reference", flat=True):
+        tail = ref.rsplit("-", 1)[1]
+        n = max(n, int(tail) if tail.isdigit() else 0)
+    return f"{prefix}{n + 1:03d}"
+
+
+@transaction.atomic
+def create_contract(data: dict) -> SupplyContract:
+    """New contract + its (empty) price sheet. Market-price columns start from your active Stores."""
+    data = dict(data)
+    c = SupplyContract.objects.create(reference=next_reference((data.get("contract_date") or date.today()).year), **data)
+    stores = list(Store.objects.filter(is_active=True).values_list("name", flat=True)[:5])
+    PriceSheet.objects.create(contract=c, title=c.title, store_labels=stores or ["STORE 1", "STORE 2", "STORE 3", "STORE 4"])
+    return c
+
+
+def update_contract(c: SupplyContract, data: dict) -> SupplyContract:
+    """Moving the status forward stamps the stage date (if you have not typed one)."""
+    old = c.status
+    for k, v in data.items():
+        setattr(c, k, v)
+    if c.status != old and c.status in STAGES[1:]:
+        field = f"{c.status}_date"
+        if getattr(c, field) is None:
+            setattr(c, field, date.today())
+    c.save()
+    return c
+
+
+def contract_summary(c: SupplyContract) -> dict:
+    sheet = getattr(c, "sheet", None)
+    if sheet is None:
+        return {"items": 0, "sheet_id": None, "totals": None}
+    return {"items": sheet.items.count(), "sheet_id": sheet.pk, "totals": totals(sheet)}
