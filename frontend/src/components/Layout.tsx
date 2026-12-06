@@ -39,13 +39,13 @@ export default function Layout() {
       <aside className={`fixed inset-y-0 left-0 z-40 flex flex-col bg-navy-900 text-slate-200 transition-all duration-200 md:sticky md:top-0 md:h-dvh md:translate-x-0
         ${drawer ? "translate-x-0" : "-translate-x-full"} w-64 ${collapsed ? "md:w-16" : "md:w-60"}`}>
         <div className="flex items-center gap-3 px-4 h-14 shrink-0 border-b border-white/10" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-          <img src="/icon.svg" alt="" className="w-8 h-8 shrink-0 rounded" />
-          <div className={`leading-tight ${collapsed ? "md:hidden" : ""}`}><div className="text-white font-bold text-lg tracking-tight">{BRAND.mark}</div><div className="text-[10px] text-slate-400">{BRAND.name}</div></div>
+          <img src="/truck-on-dark.png" alt="s.m.e" className={collapsed ? "md:w-9 w-20" : "w-20"} />
+          <div className={`leading-tight ${collapsed ? "md:hidden" : ""}`}><div className="text-white font-semibold text-xs">Strategic Merchants</div><div className="text-[10px] text-slate-400">Enterprise</div></div>
         </div>
         <nav className="flex-1 overflow-y-auto p-2 space-y-1">
           {NAV.map(([label, to, icon]) => (
             <NavLink key={to} to={to} end={to === "/"} title={label}
-              className={({ isActive }) => `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm ${collapsed ? "md:justify-center md:px-0" : ""} ${isActive ? "bg-navy-700 text-white" : "hover:bg-navy-800"}`}>
+              className={({ isActive }) => `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm ${collapsed ? "md:justify-center md:px-0" : ""} ${isActive ? "bg-navy-700 text-white shadow-[inset_3px_0_0_#f4811f]" : "hover:bg-navy-800"}`}>
               {icon}<span className={collapsed ? "md:hidden" : ""}>{label}</span>
             </NavLink>
           ))}

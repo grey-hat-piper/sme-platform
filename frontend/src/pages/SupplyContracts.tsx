@@ -70,7 +70,7 @@ export default function SupplyContracts() {
           <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="text-left text-slate-500"><tr><th>Ref</th><th>Title</th><th>Customer</th><th>Delivery</th><th>Status</th>
             <th>Items</th><th className="text-right">Cost</th><th className="text-right">Total sale</th><th className="text-right">Profit</th></tr></thead>
             <tbody>{rows.map((c) => (<tr key={c.id} className="border-t">
-              <td className="py-2 whitespace-nowrap"><Link className="text-accent font-medium" to={`/contracts/${c.id}`}>{c.reference}</Link></td>
+              <td className="py-2 whitespace-nowrap"><Link className="text-link font-medium" to={`/contracts/${c.id}`}>{c.reference}</Link></td>
               <td><Link to={`/contracts/${c.id}`}>{c.title}</Link></td><td>{c.customer_name || "—"}</td>
               <td className={overdue(c) ? "text-red-600 font-medium" : ""}>{c.delivery_date ?? "—"}{overdue(c) && " (overdue)"}</td>
               <td><span className={`px-2 py-0.5 rounded text-xs capitalize ${STAGE_STYLE[c.status]}`}>{c.status}</span></td><td>{c.summary.items}</td>

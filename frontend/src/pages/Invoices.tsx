@@ -75,7 +75,7 @@ export default function Invoices() {
               <td className="text-right">{ghs(i.total)}</td><td className="text-right">{ghs(i.paid)}</td><td className="text-right font-medium">{ghs(i.outstanding)}</td>
               <td><span className={`px-2 py-0.5 rounded text-xs ${badge[i.payment_status]}`}>{i.payment_status.replace("_", " ")}</span></td>
               <td className="whitespace-nowrap space-x-2">{i.status !== "void" && <>
-                <button className="text-accent" onClick={() => { const v = ask("New VAT amount (GHS)?"); const r = v && ask("Reason for the adjustment?"); if (v && r) act.mutate({ id: i.id, path: "adjust-tax", body: { new_vat: v, reason: r } }); }}>Adjust VAT</button>
+                <button className="text-link" onClick={() => { const v = ask("New VAT amount (GHS)?"); const r = v && ask("Reason for the adjustment?"); if (v && r) act.mutate({ id: i.id, path: "adjust-tax", body: { new_vat: v, reason: r } }); }}>Adjust VAT</button>
                 <button className="text-red-600" onClick={() => { const r = ask("Reason for voiding?"); if (r) act.mutate({ id: i.id, path: "void", body: { reason: r } }); }}>Void</button></>}</td></tr>))}</tbody></table></div>
         )}
         {act.error && <p className="text-sm text-red-600 mt-2">{String(act.error)}</p>}

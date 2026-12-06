@@ -54,7 +54,7 @@ export default function PriceSheetEditor({ sheetId, onSaved }: { sheetId?: strin
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap justify-between items-center gap-2">
-        {embedded ? <h2 className="font-semibold text-navy-900">Price sheet</h2> : <Link to="/" className="text-sm text-accent">← All sheets</Link>}
+        {embedded ? <h2 className="font-semibold text-navy-900">Price sheet</h2> : <Link to="/" className="text-sm text-link">← All sheets</Link>}
         <div className="flex gap-2 items-center">
           <span className="text-xs text-slate-500">{saved ? "Saved" : "Unsaved changes"}</span>
           <button className="border rounded px-3 py-2 text-sm" onClick={() => download(`/price-sheets/${id}/export/`, `price-sheet-${id}.xlsx`)}>Download Excel</button>

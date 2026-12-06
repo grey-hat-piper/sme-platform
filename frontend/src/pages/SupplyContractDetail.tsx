@@ -32,7 +32,7 @@ export default function SupplyContractDetail() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap justify-between items-center gap-2">
-        <Link to="/contracts" className="text-sm text-accent">← All contracts</Link>
+        <Link to="/contracts" className="text-sm text-link">← All contracts</Link>
         <div className="flex items-center gap-2"><span className="text-xs text-slate-500">{dirty ? "Unsaved changes" : "Saved"}</span>
           <button className={btn} disabled={!dirty || save.isPending} onClick={() => save.mutate(c)}>Save details</button></div>
       </div>

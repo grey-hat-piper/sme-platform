@@ -1,9 +1,11 @@
 @import "tailwindcss";
 @theme {
-  --color-navy-900: #0b1f3a;
-  --color-navy-800: #12294a;
-  --color-navy-700: #1b3a66;
-  --color-accent: #1f9d63;
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  --color-navy-900: #25323b; /* brand slate (logo background) */
+  --color-navy-800: #2e3d48;
+  --color-navy-700: #3b4c59;
+  --color-accent: #f4811f;   /* brand orange (truck) */
+  --color-link: #b8560a;     /* darker orange for text on white (readable) */
 }
 body { @apply bg-slate-50 text-slate-900 antialiased; }
 html, body, #root { min-height: 100dvh; }

@@ -28,7 +28,7 @@ export default function CashBook() {
                 <tr key={t.id} className={`border-t ${t.status === "reversed" ? "line-through text-slate-400" : ""}`}>
                   <td className="p-2">{t.date}</td><td>{t.reference}</td><td>{t.account_name}</td>
                   <td>{t.category_code}</td><td>{t.description}</td>
-                  <td className="text-right text-accent">{t.direction === "in" ? ghs(t.amount) : ""}</td>
+                  <td className="text-right text-link">{t.direction === "in" ? ghs(t.amount) : ""}</td>
                   <td className="text-right pr-2">{t.direction === "out" ? ghs(t.amount) : ""}</td>
                 </tr>
               ))}

@@ -1,6 +1,6 @@
 import { ghs } from "../lib/api";
 
-export const C = { sale: "#1b3a66", cost: "#94a3b8", profit: "#1f9d63" };
+export const C = { sale: "#25323b", cost: "#9aa7b1", profit: "#f4811f" };
 export const STATUS_COLOR: Record<string, string> = { quoting: "#94a3b8", purchased: "#3b82f6", delivered: "#f59e0b", paid: "#1f9d63" };
 const short = (v: number) => (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1) + "M" : Math.abs(v) >= 1e3 ? (v / 1e3).toFixed(1) + "k" : String(Math.round(v)));
 

@@ -104,7 +104,7 @@ export default function PriceComparison() {
                           <td className="text-right">{ghs(o.additional_charges)}</td>
                           <td className="text-right font-medium">{ghs(o.total_cost)}{o.is_lowest_total && <span className="ml-1 text-xs text-slate-500">(lowest)</span>}</td>
                           <td className="text-right">{Number(o.difference_from_lowest_total) ? `+${ghs(o.difference_from_lowest_total)}` : "—"}</td>
-                          <td className="text-right">{o.is_preferred ? <span className="text-accent text-xs">Chosen</span> :
+                          <td className="text-right">{o.is_preferred ? <span className="text-link text-xs">Chosen</span> :
                             <button className="text-xs underline" onClick={() => choose.mutate(o.quotation)}>Choose</button>}</td></tr>
                       ))}</tbody>
                     </table></div>

@@ -34,7 +34,7 @@ export default function Settings() {
         {!rules.data?.results.length ? <Empty>Loading…</Empty> : (
           <table className="w-full text-sm"><thead className="text-left text-slate-500"><tr><th>Kind</th><th>Name</th><th className="text-right">Rate %</th><th>Note</th><th></th></tr></thead>
             <tbody>{rules.data.results.map((r) => (<tr key={r.id} className="border-t"><td className="py-1.5">{r.kind.replace("_", " ")}</td><td>{r.name}</td><td className="text-right">{r.rate}</td>
-              <td className="text-slate-500">{r.source_note}</td><td>{r.is_active ? <span className="text-green-700">Active</span> : <button className="text-accent" onClick={() => activate.mutate(r.id)}>Activate</button>}</td></tr>))}</tbody></table>)}
+              <td className="text-slate-500">{r.source_note}</td><td>{r.is_active ? <span className="text-green-700">Active</span> : <button className="text-link" onClick={() => activate.mutate(r.id)}>Activate</button>}</td></tr>))}</tbody></table>)}
         <form onSubmit={(e: FormEvent) => { e.preventDefault(); addRule.mutate(); }} className="grid gap-3 sm:grid-cols-5 mt-4 items-end">
           <Field label="Kind"><select className={input} value={nr.kind} onChange={(e) => setNr({ ...nr, kind: e.target.value })}>
             <option value="vat_sales">VAT on sales</option><option value="vat_purchase">VAT on purchases</option><option value="withholding">Withholding</option></select></Field>

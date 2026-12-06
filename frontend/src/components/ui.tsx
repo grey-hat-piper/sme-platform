@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 
 export const input = "w-full border rounded px-3 py-2 text-sm bg-white";
-export const btn = "bg-accent text-white rounded px-4 py-2 text-sm font-medium disabled:opacity-50";
+export const btn = "bg-accent text-navy-900 hover:brightness-95 rounded px-4 py-2 text-sm font-semibold disabled:opacity-50";
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
