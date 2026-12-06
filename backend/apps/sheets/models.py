@@ -98,7 +98,7 @@ class SheetItem(TimeStamped):
     supplier_ref = models.ForeignKey(Supplier, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     item = models.TextField()
     brand = models.CharField(max_length=120, blank=True)
-    quantity = models.DecimalField(max_digits=12, decimal_places=3, default=1)
+    quantity = models.PositiveIntegerField(default=1)
     unit = models.CharField(max_length=40, blank=True)
     supplier = models.CharField(max_length=160, blank=True)
     phone = models.CharField(max_length=60, blank=True)

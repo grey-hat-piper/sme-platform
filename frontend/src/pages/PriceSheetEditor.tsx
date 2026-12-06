@@ -88,7 +88,7 @@ export default function PriceSheetEditor({ sheetId, onSaved }: { sheetId?: strin
                   <option value="">Choose a product…</option>{products.data?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
                 <textarea rows={Math.min(6, Math.max(2, Math.ceil(it.item.length / 40)))} className={cell} value={it.item} onChange={(e) => setItem(i, { item: e.target.value })} /></td>
               <td className="min-w-32"><input className={cell} value={it.brand} onChange={(e) => setItem(i, { brand: e.target.value })} /></td>
-              <td className="min-w-20"><input type="number" step="0.001" className={cell} value={it.quantity} onChange={(e) => setItem(i, { quantity: e.target.value })} /></td>
+              <td className="min-w-20"><input type="number" min="0" step="1" inputMode="numeric" className={cell} value={it.quantity} onChange={(e) => setItem(i, { quantity: e.target.value.replace(/\D/g, "") })} /></td>
               <td className="min-w-24"><input className={cell} value={it.unit} onChange={(e) => setItem(i, { unit: e.target.value })} /></td>
               <td className="px-2 min-w-28 whitespace-nowrap" title="Average of the supplier prices on the Market Prices tab">{avgOf(it) === null ? "-" : ghs(avgOf(it)!)}{range(it) && <div className="text-[10px] text-slate-500">{range(it)}</div>}</td>
               <td className="min-w-48"><select className={cell} value={it.supplier_ref ?? ""} onChange={(e) => { const p = suppliers.data?.find((x) => x.id === Number(e.target.value));
@@ -123,7 +123,7 @@ export default function PriceSheetEditor({ sheetId, onSaved }: { sheetId?: strin
               {f("Description", <textarea rows={2} className={cell} value={it.item} onChange={(e) => setItem(i, { item: e.target.value })} />)}
               <div className="grid grid-cols-3 gap-2">
                 {f("Brand", <input className={cell} value={it.brand} onChange={(e) => setItem(i, { brand: e.target.value })} />)}
-                {f("Qty", <input type="number" step="0.001" className={cell} value={it.quantity} onChange={(e) => setItem(i, { quantity: e.target.value })} />)}
+                {f("Qty", <input type="number" min="0" step="1" inputMode="numeric" className={cell} value={it.quantity} onChange={(e) => setItem(i, { quantity: e.target.value.replace(/\D/g, "") })} />)}
                 {f("Unit", <input className={cell} value={it.unit} onChange={(e) => setItem(i, { unit: e.target.value })} />)}
               </div>
               <div className="flex justify-between text-sm border-t border-dashed pt-2"><span className="text-xs font-bold uppercase text-slate-500">Avg market price</span><b>{a === null ? "-" : ghs(a)}</b></div>
