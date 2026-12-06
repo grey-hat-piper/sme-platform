@@ -28,7 +28,7 @@ class ItemSerializer(serializers.ModelSerializer):
 class SupplierSerializer(serializers.ModelSerializer):
     class Meta:
         model = Supplier
-        fields = ["id", "name", "phone", "location", "notes", "is_active", "track_prices"]
+        fields = ["id", "name", "phone", "location", "notes", "is_active"]
 
 
 class ProductSerializer(serializers.ModelSerializer):
@@ -169,19 +169,20 @@ def dashboard(request):
 
 @api_view(["GET"])
 def market_prices(request):
-    """Grid for the Market Prices tab: one row per product, one column per tracked supplier, plus the average."""
-    stores = list(Supplier.objects.filter(is_active=True, track_prices=True).order_by("id"))
-    prices = {}
-    for mp in MarketPrice.objects.all():
-        prices.setdefault(mp.product_id, {})[mp.supplier_id] = mp.price
+    """One entry per product: the suppliers (stores) that quoted it, with average / minimum / maximum."""
+    names = dict(Supplier.objects.values_list("id", "name"))
+    quotes = {}
+    for mp in MarketPrice.objects.order_by("price", "id"):
+        quotes.setdefault(mp.product_id, []).append(mp)
     rows = []
     for p in Product.objects.filter(is_active=True).order_by("name"):
-        pr = prices.get(p.id, {})
-        vals = [pr[s.id] for s in stores if s.id in pr]
+        qs = quotes.get(p.id, [])
+        vals = [q.price for q in qs]
         rows.append(dict(product_id=p.id, name=p.name, brand=p.brand, unit=p.unit,
-                         prices={str(s.id): str(pr[s.id]) for s in stores if s.id in pr},
-                         average=str(services.m(sum(vals) / len(vals))) if vals else None, count=len(vals)))
-    return Response(dict(suppliers=[dict(id=s.id, name=s.name) for s in stores], rows=rows))
+                         entries=[dict(supplier_id=q.supplier_id, name=names.get(q.supplier_id, ""), price=str(q.price)) for q in qs],
+                         average=str(services.m(sum(vals) / len(vals))) if vals else None,
+                         min=str(min(vals)) if vals else None, max=str(max(vals)) if vals else None, count=len(vals)))
+    return Response(dict(rows=rows))
 
 
 @api_view(["PUT"])

@@ -26,8 +26,10 @@ export default function PriceSheetEditor({ sheetId, onSaved }: { sheetId?: strin
   const q = useQuery({ queryKey: ["sheet", id], queryFn: () => api<Sheet>(`/price-sheets/${id}/`) });
   const products = useQuery({ queryKey: ["master", "products"], queryFn: () => api<Prod[]>("/master/products/") });
   const suppliers = useQuery({ queryKey: ["master", "suppliers"], queryFn: () => api<Sup[]>("/master/suppliers/") });
-  const market = useQuery({ queryKey: ["market-prices"], queryFn: () => api<{ rows: { product_id: number; average: string | null }[] }>("/market-prices/") });
-  const avgOf = (it: { product: number | null }) => market.data?.rows.find((r) => r.product_id === it.product)?.average ?? null;
+  const market = useQuery({ queryKey: ["market-prices"], queryFn: () => api<{ rows: { product_id: number; average: string | null; min: string | null; max: string | null; count: number }[] }>("/market-prices/") });
+  const mrow = (it: { product: number | null }) => market.data?.rows.find((r) => r.product_id === it.product);
+  const avgOf = (it: { product: number | null }) => mrow(it)?.average ?? null;
+  const range = (it: { product: number | null }) => { const r = mrow(it); return r && r.count > 1 && r.min !== r.max ? `${ghs(r.min!)} – ${ghs(r.max!)}` : ""; };
   const [s, setS] = useState<Sheet | null>(null);
   const [saved, setSaved] = useState(true);
   const [fq, setFq] = useState("");
@@ -88,7 +90,7 @@ export default function PriceSheetEditor({ sheetId, onSaved }: { sheetId?: strin
               <td className="w-28"><input className={cell} value={it.brand} onChange={(e) => setItem(i, { brand: e.target.value })} /></td>
               <td className="w-16"><input type="number" step="0.001" className={cell} value={it.quantity} onChange={(e) => setItem(i, { quantity: e.target.value })} /></td>
               <td className="w-24"><input className={cell} value={it.unit} onChange={(e) => setItem(i, { unit: e.target.value })} /></td>
-              <td className="px-2 whitespace-nowrap" title="Average of the store prices on the Market Prices tab">{avgOf(it) === null ? "-" : ghs(avgOf(it)!)}</td>
+              <td className="px-2 whitespace-nowrap" title="Average of the supplier prices on the Market Prices tab">{avgOf(it) === null ? "-" : ghs(avgOf(it)!)}{range(it) && <div className="text-[10px] text-slate-500">{range(it)}</div>}</td>
               <td className="w-40"><select className={cell} value={it.supplier_ref ?? ""} onChange={(e) => { const p = suppliers.data?.find((x) => x.id === Number(e.target.value));
                 setItem(i, p ? { supplier_ref: p.id, supplier: p.name, phone: p.phone } : { supplier_ref: null, supplier: "", phone: "" }); }}>
                 <option value="">Choose supplier…</option>{suppliers.data?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></td>
@@ -125,6 +127,7 @@ export default function PriceSheetEditor({ sheetId, onSaved }: { sheetId?: strin
                 {f("Unit", <input className={cell} value={it.unit} onChange={(e) => setItem(i, { unit: e.target.value })} />)}
               </div>
               <div className="flex justify-between text-sm border-t border-dashed pt-2"><span className="text-xs font-bold uppercase text-slate-500">Avg market price</span><b>{a === null ? "-" : ghs(a)}</b></div>
+              {range(it) && <div className="text-xs text-slate-500 text-right -mt-2">Range {range(it)}</div>}
               {f("Bought from", <select className={cell} value={it.supplier_ref ?? ""} onChange={(e) => { const p = suppliers.data?.find((x) => x.id === Number(e.target.value));
                 setItem(i, p ? { supplier_ref: p.id, supplier: p.name, phone: p.phone } : { supplier_ref: null, supplier: "", phone: "" }); }}>
                 <option value="">Choose supplier…</option>{suppliers.data?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>)}

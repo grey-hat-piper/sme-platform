@@ -18,7 +18,6 @@ class Supplier(TimeStamped):
     location = models.CharField(max_length=160, blank=True)
     notes = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)
-    track_prices = models.BooleanField(default=False)  # shown as a column on Market Prices (stores and suppliers are the same thing)
 
     class Meta:
         ordering = ["name"]
