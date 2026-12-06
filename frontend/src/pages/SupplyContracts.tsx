@@ -12,7 +12,8 @@ export type SC = { id: number; reference: string; title: string; customer: numbe
 export const STAGES = ["quoting", "purchased", "delivered", "paid"];
 export const STAGE_STYLE: Record<string, string> = { quoting: "bg-slate-200 text-slate-700", purchased: "bg-blue-100 text-blue-800", delivered: "bg-amber-100 text-amber-800", paid: "bg-green-100 text-green-800" };
 export const today = () => new Date().toISOString().slice(0, 10);
-export const overdue = (c: SC) => !!c.delivery_date && c.delivery_date < today() && c.status !== "delivered" && c.status !== "paid";
+// overdue only while nothing has been delivered: a delivered date (or delivered/paid status) clears it
+export const overdue = (c: SC) => !!c.delivery_date && c.delivery_date < today() && !c.delivered_date && c.status !== "delivered" && c.status !== "paid";
 
 export default function SupplyContracts() {
   const nav = useNavigate();
@@ -33,7 +34,7 @@ export default function SupplyContracts() {
   const open_ = all.filter((c) => c.status !== "paid");
   const cards = [
     ["Contracts", String(all.length), `${open_.length} not yet paid`],
-    ["To deliver", String(all.filter((c) => c.status === "quoting" || c.status === "purchased").length), `${all.filter(overdue).length} overdue`],
+    ["To deliver", String(all.filter((c) => !c.delivered_date && (c.status === "quoting" || c.status === "purchased")).length), `${all.filter(overdue).length} overdue`],
     ["Awaiting payment", ghs(sum(all.filter((c) => c.status === "delivered"), "total_sale")), `${all.filter((c) => c.status === "delivered").length} delivered, unpaid`],
     ["Expected profit (open)", ghs(sum(open_, "profit")), "Director total − buying"],
   ];

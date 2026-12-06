@@ -43,3 +43,9 @@ class Ledger(TestCase):
         ledger.record_contract_payment(c, dict(account=self.acc, date=date.today(), amount=D("670")))
         c.refresh_from_db()
         self.assertEqual(c.status, "paid")
+
+    def test_delivered_date_advances_status(self):
+        from apps.sheets import services as sv
+        c = sv.create_contract(dict(title="T"))
+        sv.update_contract(c, {"delivered_date": date.today()})
+        self.assertEqual(c.status, "delivered")

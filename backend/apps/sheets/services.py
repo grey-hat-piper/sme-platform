@@ -165,6 +165,11 @@ def update_contract(c: SupplyContract, data: dict) -> SupplyContract:
         field = f"{c.status}_date"
         if getattr(c, field) is None:
             setattr(c, field, date.today())
+    if c.status == old:  # a typed stage date moves the contract forward (never backwards)
+        for stage in reversed(STAGES[1:]):
+            if getattr(c, f"{stage}_date") and STAGES.index(stage) > STAGES.index(c.status):
+                c.status = stage
+                break
     c.save()
     return c
 
@@ -220,7 +225,7 @@ def dashboard(date_from=None, date_to=None) -> dict:
         contracts.append(dict(id=c.id, reference=c.reference, title=c.title, customer=c.customer.name if c.customer else "", status=c.status,
                               sale=str(s), profit=str(f(t, "profit")),
                               margin=str(m_(f(t, "profit") / f(t, "total_director") * 100)) if f(t, "total_director") else None))
-        if c.delivery_date and c.status in ("quoting", "purchased"):
+        if c.delivery_date and c.status in ("quoting", "purchased") and not c.delivered_date:
             upcoming.append(dict(id=c.id, reference=c.reference, title=c.title, delivery_date=str(c.delivery_date),
                                  days=(c.delivery_date - today).days, sale=str(s)))
     top = lambda d, n=6: sorted(([k, dict((a, str(b)) for a, b in v.items())] for k, v in d.items()), key=lambda kv: -D(kv[1]["sale"]))[:n]  # noqa: E731
