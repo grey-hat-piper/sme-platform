@@ -174,7 +174,8 @@ def contract_summary(c: SupplyContract) -> dict:
     sheet = getattr(c, "sheet", None)
     if sheet is None:
         return {"items": 0, "sheet_id": None, "totals": None}
-    return {"items": sheet.items.count(), "sheet_id": sheet.pk, "totals": totals(sheet)}
+    from .ledger import contract_position
+    return {"items": sheet.items.count(), "sheet_id": sheet.pk, "totals": totals(sheet), "payment": contract_position(c)}
 
 
 def dashboard(date_from=None, date_to=None) -> dict:

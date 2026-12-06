@@ -7,9 +7,9 @@ router.register("master/suppliers", views.SupplierViewSet, basename="master-supp
 router.register("master/products", views.ProductViewSet, basename="master-product")
 router.register("master/stores", views.StoreViewSet, basename="master-store")
 router.register("master/customers", views.CustomerViewSet, basename="master-customer")
-router.register("accounts", views.AccountViewSet, basename="account")
-router.register("transactions", views.TransactionViewSet, basename="transaction")
-router.register("loans", views.LoanViewSet, basename="loan")
+router.register("cash-accounts", views.AccountViewSet, basename="cash-account")
+router.register("cash-transactions", views.TransactionViewSet, basename="cash-transaction")
+router.register("cash-loans", views.LoanViewSet, basename="cash-loan")
 router.register("supply-contracts", views.ContractViewSet, basename="supply-contract")
 router.register("price-sheets", views.SheetViewSet, basename="price-sheet")
 from django.urls import path  # noqa: E402

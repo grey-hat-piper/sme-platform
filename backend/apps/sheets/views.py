@@ -88,6 +88,17 @@ class ContractViewSet(viewsets.ModelViewSet):
     queryset = SupplyContract.objects.select_related("customer", "sheet").prefetch_related("sheet__items")
     serializer_class = ContractSerializer
 
+    @action(detail=True, methods=["get", "post"])
+    def payments(self, request, pk=None):
+        """Money received for this contract. Each payment is income on a cash account."""
+        c = self.get_object()
+        if request.method == "POST":
+            s = TransactionSerializer(data={**request.data, "direction": "in"})
+            s.is_valid(raise_exception=True)
+            ledger.record_contract_payment(c, {k: v for k, v in s.validated_data.items() if k in ("account", "date", "amount", "description")})
+        rows = Transaction.objects.filter(contract=c, direction="in").select_related("account")
+        return Response({"payments": TransactionSerializer(rows, many=True).data, **ledger.contract_position(c)}, status=201 if request.method == "POST" else 200)
+
 
 class StoreViewSet(MasterViewSet):
     queryset = Store.objects.all()
@@ -265,7 +276,7 @@ class TransactionViewSet(viewsets.ModelViewSet):
         for k in ("account", "direction", "loan"):
             if p.get(k):
                 qs = qs.filter(**{k: p[k]})
-        return qs[:500]
+        return qs[:500] if self.action == "list" else qs
 
 
 class LoanViewSet(viewsets.ModelViewSet):

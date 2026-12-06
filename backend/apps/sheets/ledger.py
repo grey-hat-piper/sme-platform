@@ -37,6 +37,26 @@ def repay(loan: Loan, data: dict) -> Transaction:
     return Transaction.objects.create(loan=loan, direction="out", category="Loan repayment", party=loan.lender, **data)
 
 
+def contract_position(c) -> dict:
+    """Expected receipt (sale − withholding, the sheet's REMAINING) vs money actually received."""
+    from .services import totals
+    sheet = getattr(c, "sheet", None)
+    expected = D(totals(sheet)["remaining"]) if sheet else D("0")
+    paid = _sum(Transaction.objects.filter(contract=c, direction="in"))
+    return dict(expected=str(m(expected)), paid=str(m(paid)), balance=str(m(expected - paid)))
+
+
+@dbtx.atomic
+def record_contract_payment(c, data: dict) -> Transaction:
+    from .services import update_contract
+    t = Transaction.objects.create(contract=c, direction="in", category="Contract payment", party=c.customer.name if c.customer_id else "",
+                                   **{**data, "description": data.get("description") or c.reference})
+    pos = contract_position(c)
+    if D(pos["expected"]) > 0 and D(pos["balance"]) <= 0 and c.status != "paid":
+        update_contract(c, {"status": "paid", "paid_date": t.date})
+    return t
+
+
 def summary(today=None) -> dict:
     today = today or date.today()
     accounts = []

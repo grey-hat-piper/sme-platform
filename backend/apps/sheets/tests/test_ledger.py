@@ -30,3 +30,16 @@ class Ledger(TestCase):
         s = ledger.summary()
         self.assertEqual((s["kpis"]["cash"], s["kpis"]["owed"]), ("5750.00", "0.00"))
         self.assertEqual(s["spending"][0]["name"], "Fuel")
+
+    def test_contract_payment_is_income_and_marks_paid(self):
+        from apps.sheets import services as sv
+        c = sv.create_contract(dict(title="T"))
+        sv.save_sheet(dict(title="T", items=[dict(item="X", quantity=D("1"), selling_price=D("1000"), buying_price=D("500"), director_price=D("700"))]), c.sheet)
+        c.refresh_from_db()
+        self.assertEqual(ledger.contract_position(c)["expected"], "970.00")  # 1000 less 3% withholding
+        ledger.record_contract_payment(c, dict(account=self.acc, date=date.today(), amount=D("500")))
+        self.assertEqual(ledger.contract_position(c)["balance"], "470.00")
+        self.assertEqual(ledger.summary()["kpis"]["cash"], "1500.00")
+        ledger.record_contract_payment(c, dict(account=self.acc, date=date.today(), amount=D("470")))
+        c.refresh_from_db()
+        self.assertEqual(c.status, "paid")

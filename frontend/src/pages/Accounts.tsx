@@ -45,7 +45,7 @@ function Overview({ go }: { go: (t: "transactions" | "loans") => void }) {
   const q = useQuery({ queryKey: ["acc-summary"], queryFn: () => api<Sum>("/accounts-summary/") });
   const [f, setF] = useState({ name: "", kind: "bank", opening_balance: "" });
   const add = useMutation({
-    mutationFn: () => api("/accounts/", { method: "POST", body: JSON.stringify({ ...f, opening_balance: f.opening_balance || "0" }) }),
+    mutationFn: () => api("/cash-accounts/", { method: "POST", body: JSON.stringify({ ...f, opening_balance: f.opening_balance || "0" }) }),
     onSuccess: () => { setF({ name: "", kind: "bank", opening_balance: "" }); qc.invalidateQueries(); },
   });
   const d = q.data;
@@ -89,16 +89,16 @@ function Overview({ go }: { go: (t: "transactions" | "loans") => void }) {
 
 function Transactions() {
   const qc = useQueryClient();
-  const accs = useQuery({ queryKey: ["accounts"], queryFn: () => api<Acc[]>("/accounts/") });
+  const accs = useQuery({ queryKey: ["cash-accounts"], queryFn: () => api<Acc[]>("/cash-accounts/") });
   const [flt, setFlt] = useState("");
-  const tx = useQuery({ queryKey: ["tx", flt], queryFn: () => api<Tx[]>(`/transactions/${flt ? `?account=${flt}` : ""}`) });
+  const tx = useQuery({ queryKey: ["tx", flt], queryFn: () => api<Tx[]>(`/cash-transactions/${flt ? `?account=${flt}` : ""}`) });
   const blank = { account: "", date: today(), direction: "out", amount: "", category: "", party: "", description: "" };
   const [f, setF] = useState(blank);
   const add = useMutation({
-    mutationFn: () => api("/transactions/", { method: "POST", body: JSON.stringify({ ...f, account: Number(f.account) }) }),
+    mutationFn: () => api("/cash-transactions/", { method: "POST", body: JSON.stringify({ ...f, account: Number(f.account) }) }),
     onSuccess: () => { setF({ ...blank, account: f.account, date: f.date }); qc.invalidateQueries(); },
   });
-  const del = useMutation({ mutationFn: (id: number) => api(`/transactions/${id}/`, { method: "DELETE" }), onSuccess: () => qc.invalidateQueries() });
+  const del = useMutation({ mutationFn: (id: number) => api(`/cash-transactions/${id}/`, { method: "DELETE" }), onSuccess: () => qc.invalidateQueries() });
   const set = (p: Partial<typeof f>) => setF({ ...f, ...p });
   return (
     <div className="space-y-5">
@@ -130,20 +130,20 @@ function Transactions() {
 
 function Loans() {
   const qc = useQueryClient();
-  const accs = useQuery({ queryKey: ["accounts"], queryFn: () => api<Acc[]>("/accounts/") });
-  const loans = useQuery({ queryKey: ["loans"], queryFn: () => api<Loan[]>("/loans/") });
+  const accs = useQuery({ queryKey: ["cash-accounts"], queryFn: () => api<Acc[]>("/cash-accounts/") });
+  const loans = useQuery({ queryKey: ["loans"], queryFn: () => api<Loan[]>("/cash-loans/") });
   const blank = { lender: "", kind: "loan", principal: "", interest_rate: "0", date_taken: today(), due_date: "", account: "", purpose: "" };
   const [f, setF] = useState(blank);
   const add = useMutation({
-    mutationFn: () => api("/loans/", { method: "POST", body: JSON.stringify({ ...f, due_date: f.due_date || null, account: f.account ? Number(f.account) : null }) }),
+    mutationFn: () => api("/cash-loans/", { method: "POST", body: JSON.stringify({ ...f, due_date: f.due_date || null, account: f.account ? Number(f.account) : null }) }),
     onSuccess: () => { setF(blank); qc.invalidateQueries(); },
   });
   const [pay, setPay] = useState<{ id: number; amount: string; account: string; date: string } | null>(null);
   const repay = useMutation({
-    mutationFn: () => api(`/loans/${pay!.id}/repay/`, { method: "POST", body: JSON.stringify({ amount: pay!.amount, account: Number(pay!.account), date: pay!.date }) }),
+    mutationFn: () => api(`/cash-loans/${pay!.id}/repay/`, { method: "POST", body: JSON.stringify({ amount: pay!.amount, account: Number(pay!.account), date: pay!.date }) }),
     onSuccess: () => { setPay(null); qc.invalidateQueries(); },
   });
-  const del = useMutation({ mutationFn: (id: number) => api(`/loans/${id}/`, { method: "DELETE" }), onSuccess: () => qc.invalidateQueries() });
+  const del = useMutation({ mutationFn: (id: number) => api(`/cash-loans/${id}/`, { method: "DELETE" }), onSuccess: () => qc.invalidateQueries() });
   const set = (p: Partial<typeof f>) => setF({ ...f, ...p });
   return (
     <div className="space-y-5">
