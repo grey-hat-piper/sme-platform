@@ -7,7 +7,8 @@ import Dashboard from "./pages/Dashboard";
 import SupplyContracts from "./pages/SupplyContracts";
 import SupplyContractDetail from "./pages/SupplyContractDetail";
 import { Items } from "./pages/Directory";
-import { Customers, Products, Stores, Suppliers } from "./pages/Master";
+import { Customers, Products, Suppliers } from "./pages/Master";
+import MarketPrices from "./pages/MarketPrices";
 import ComingSoon from "./pages/ComingSoon";
 
 export default function App() {
