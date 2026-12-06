@@ -67,6 +67,8 @@ class SupplyContract(TimeStamped):
     contract_date = models.DateField(null=True, blank=True)
     delivery_date = models.DateField(null=True, blank=True)  # deadline / expected delivery
     delivery_location = models.CharField(max_length=200, blank=True)
+    status = models.CharField(max_length=12, default="quoting",
+                              choices=[("quoting", "Quoting"), ("purchased", "Purchased"), ("delivered", "Delivered"), ("paid", "Paid")])
     purchased_date = models.DateField(null=True, blank=True)
     delivered_date = models.DateField(null=True, blank=True)
     paid_date = models.DateField(null=True, blank=True)
@@ -84,8 +86,6 @@ class PriceSheet(TimeStamped):
     transport = models.DecimalField(default=0, **MONEY)  # "TRANSPORT & ANCILLIARY", added to buying total
     vat_rate = models.DecimalField(max_digits=6, decimal_places=3, default=20)
     withholding_rate = models.DecimalField(max_digits=6, decimal_places=3, default=3)
-    status = models.CharField(max_length=12, default="quoting",
-                              choices=[("quoting", "Quoting"), ("purchased", "Purchased"), ("delivered", "Delivered"), ("paid", "Paid")])
     notes = models.TextField(blank=True)
 
     class Meta:
