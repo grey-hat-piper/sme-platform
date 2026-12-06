@@ -45,11 +45,11 @@ function Master({ title, hint, path, fields }: { title: string; hint: string; pa
       </Panel>
       <Panel title={`All (${shown.length}${q ? ` of ${list.data?.length ?? 0}` : ""})`} right={<SearchBox value={q} onChange={setQ} placeholder={`Search ${title.toLowerCase()}`} />}>
         {!shown.length ? <Empty>{q ? "No matches." : "Nothing here yet."}</Empty> : (
-          <table className="w-full text-sm"><thead className="text-left text-slate-500"><tr>{fields.map((d) => <th key={d.key}>{d.label}</th>)}<th /></tr></thead>
+          <div className="overflow-x-auto scroll-hint"><table className="w-full text-sm"><thead className="text-left text-slate-500"><tr>{fields.map((d) => <th key={d.key}>{d.label}</th>)}<th /></tr></thead>
             <tbody>{shown.map((r) => (<tr key={r.id} className="border-t align-top">
               {fields.map((d) => <td key={d.key} className="py-1.5 pr-3 max-w-md whitespace-pre-wrap">{String(r[d.key] ?? "")}</td>)}
               <td className="whitespace-nowrap space-x-3"><button className="text-link" onClick={() => { setEditing(r.id); setF(Object.fromEntries(fields.map((d) => [d.key, String(r[d.key] ?? "")]))); window.scrollTo(0, 0); }}>Edit</button>
-                <button className="text-red-600" onClick={() => window.confirm("Delete? Existing sheets keep their typed values.") && remove.mutate(r.id)}>Delete</button></td></tr>))}</tbody></table>)}
+                <button className="text-red-600" onClick={() => window.confirm("Delete? Existing sheets keep their typed values.") && remove.mutate(r.id)}>Delete</button></td></tr>))}</tbody></table></div>)}
       </Panel>
     </div>
   );

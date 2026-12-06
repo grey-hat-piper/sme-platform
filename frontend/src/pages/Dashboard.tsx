@@ -56,7 +56,7 @@ export default function Dashboard() {
 
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2"><Panel title="Contracts ranked by sales">
-            <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="text-left text-slate-500"><tr><th>Contract</th><th>Customer</th><th>Status</th><th className="text-right">Sales</th><th className="text-right">Profit</th><th className="text-right">Margin</th></tr></thead>
+            <div className="overflow-x-auto scroll-hint"><table className="w-full text-sm"><thead className="text-left text-slate-500"><tr><th>Contract</th><th>Customer</th><th>Status</th><th className="text-right">Sales</th><th className="text-right">Profit</th><th className="text-right">Margin</th></tr></thead>
               <tbody>{d.contracts.map((c) => (<tr key={c.id} className="border-t"><td className="py-1.5"><Link className="text-link" to={`/contracts/${c.id}`}>{c.reference}</Link> <span className="text-slate-500">{c.title}</span></td>
                 <td>{c.customer || "—"}</td><td><span className="inline-block w-2 h-2 rounded-full mr-1.5" style={{ background: STATUS_COLOR[c.status] }} /><span className="capitalize">{c.status}</span></td>
                 <td className="text-right">{ghs(c.sale)}</td><td className="text-right">{ghs(c.profit)}</td><td className="text-right">{c.margin ? `${c.margin}%` : "—"}</td></tr>))}</tbody></table></div></Panel></div>

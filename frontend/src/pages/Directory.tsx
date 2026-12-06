@@ -20,15 +20,15 @@ export function Items() {
       <SearchBox value={q} onChange={setQ} placeholder="Search items, suppliers" />
       <Panel title="Item price history">
         {!rows?.length ? <Empty>No items yet.</Empty> : (
-          <table className="w-full text-sm"><thead className="text-left text-slate-500"><tr><th>Item</th><th>Used</th><th className="text-right">Last buying</th><th className="text-right">Last selling</th><th>Last supplier</th></tr></thead>
+          <div className="overflow-x-auto scroll-hint"><table className="w-full text-sm"><thead className="text-left text-slate-500"><tr><th>Item</th><th>Used</th><th className="text-right">Last buying</th><th className="text-right">Last selling</th><th>Last supplier</th></tr></thead>
             <tbody>{rows.map((r) => (<>
               <tr key={r.item} className="border-t cursor-pointer hover:bg-slate-50" onClick={() => setOpen(open === r.item ? null : r.item)}>
-                <td className="py-1.5 max-w-xl truncate" title={r.item}>{r.item}</td><td>{r.times_used}×</td><td className="text-right">{money(r.last_buying_price)}</td><td className="text-right">{money(r.last_selling_price)}</td><td>{r.last_supplier}</td></tr>
+                <td className="py-1.5" title={r.item}>{r.item}</td><td>{r.times_used}×</td><td className="text-right">{money(r.last_buying_price)}</td><td className="text-right">{money(r.last_selling_price)}</td><td>{r.last_supplier}</td></tr>
               {open === r.item && <tr key={r.item + "h"}><td colSpan={5} className="bg-slate-50 p-3">
-                <table className="w-full text-xs"><thead className="text-left text-slate-500"><tr><th>Date</th><th>Sheet</th><th>Qty</th><th>Supplier</th><th className="text-right">Market avg</th><th className="text-right">Buying</th><th className="text-right">Director</th><th className="text-right">Selling</th></tr></thead>
+                <div className="overflow-x-auto scroll-hint"><table className="w-full text-xs"><thead className="text-left text-slate-500"><tr><th>Date</th><th>Sheet</th><th>Qty</th><th>Supplier</th><th className="text-right">Market avg</th><th className="text-right">Buying</th><th className="text-right">Director</th><th className="text-right">Selling</th></tr></thead>
                   <tbody>{r.history.map((h, i) => <tr key={i}><td>{h.date}</td><td>{h.contract_id ? <Link className="text-link" to={`/contracts/${h.contract_id}`}>{h.sheet}</Link> : h.sheet}</td><td>{h.quantity}</td><td>{h.supplier}</td>
-                    <td className="text-right">{money(h.avg_market_price)}</td><td className="text-right">{money(h.buying_price)}</td><td className="text-right">{money(h.director_price)}</td><td className="text-right">{money(h.selling_price)}</td></tr>)}</tbody></table></td></tr>}
-            </>))}</tbody></table>)}
+                    <td className="text-right">{money(h.avg_market_price)}</td><td className="text-right">{money(h.buying_price)}</td><td className="text-right">{money(h.director_price)}</td><td className="text-right">{money(h.selling_price)}</td></tr>)}</tbody></table></div></td></tr>}
+            </>))}</tbody></table></div>)}
       </Panel>
     </div>
   );

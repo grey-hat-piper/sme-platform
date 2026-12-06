@@ -68,7 +68,7 @@ export default function SupplyContracts() {
       </div>
       <Panel title={`Contracts (${rows.length})`}>
         {!rows.length ? <Empty>No contracts yet. Click “New contract”.</Empty> : (
-          <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="text-left text-slate-500"><tr><th>Ref</th><th>Title</th><th>Customer</th><th>Delivery</th><th>Status</th>
+          <div className="overflow-x-auto scroll-hint"><table className="w-full text-sm"><thead className="text-left text-slate-500"><tr><th>Ref</th><th>Title</th><th>Customer</th><th>Delivery</th><th>Status</th>
             <th>Items</th><th className="text-right">Cost</th><th className="text-right">Total sale</th><th className="text-right">Expected payment</th><th className="text-right">Profit</th></tr></thead>
             <tbody>{rows.map((c) => (<tr key={c.id} className="border-t">
               <td className="py-2 whitespace-nowrap"><Link className="text-link font-medium" to={`/contracts/${c.id}`}>{c.reference}</Link></td>

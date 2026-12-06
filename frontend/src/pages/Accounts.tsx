@@ -118,7 +118,7 @@ function Transactions() {
             <div className="sm:col-span-2 lg:col-span-4 flex items-center gap-3"><button className={btn}>Save transaction</button><Err e={add.error} /></div></form>}
       </Panel>
       <Panel title={`Transactions (${rows.length})`} right={<div className="flex flex-wrap gap-2 items-center"><SearchBox value={q} onChange={setQ} placeholder="Search category, party, note" /><select className="border rounded px-2 py-2 text-sm bg-white" value={flt} onChange={(e) => setFlt(e.target.value)}><option value="">All accounts</option>{accs.data?.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>}>
-        {!rows.length ? <Empty>{q ? "No matches." : "No transactions yet."}</Empty> : <div className="overflow-x-auto"><table className="text-sm">
+        {!rows.length ? <Empty>{q ? "No matches." : "No transactions yet."}</Empty> : <div className="overflow-x-auto scroll-hint"><table className="text-sm">
           <thead><tr><th>Date</th><th>Account</th><th>Category</th><th>Party / note</th><th className="num">In</th><th className="num">Out</th><th></th></tr></thead>
           <tbody>{rows.map((t) => <tr key={t.id}>
             <td className="whitespace-nowrap">{t.date}</td><td>{t.account_name}</td><td>{t.category}</td>
