@@ -1,6 +1,9 @@
 import { ReactNode } from "react";
 
-export const input = "w-full border rounded px-3 py-2 text-sm bg-white";
+const inputBase = "border rounded px-3 py-2 text-sm bg-white";
+export const input = inputBase + " w-full";
+/** Same look, but sized by the caller (adding w-* to `input` loses to its w-full). */
+export const inputAuto = inputBase;
 export const btn = "bg-accent text-navy-900 hover:brightness-95 rounded px-4 py-2 text-sm font-semibold disabled:opacity-50";
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ghs } from "../lib/api";
-import { Empty, SearchBox, btn, has, input } from "../components/ui";
+import { Empty, SearchBox, btn, has, input, inputAuto } from "../components/ui";
 
 type Entry = { supplier_id: number; name: string; price: string };
 type Row = { product_id: number; name: string; brand: string; unit: string; entries: Entry[]; average: string | null; min: string | null; max: string | null; count: number };
@@ -69,17 +69,17 @@ function Card({ row: r, open, onToggle, suppliers, setPrice, addSupplier }: {
       {open && <div className="border-t p-3 space-y-2 bg-slate-50/50">
         {!r.entries.length && <p className="text-sm text-slate-500">No suppliers yet. Add the first one below.</p>}
         {r.entries.map((e) => (
-          <div key={e.supplier_id} className="flex items-center gap-2">
-            <div className="flex-1 min-w-0 text-sm break-words">{e.name}{r.count > 1 && e.price === r.min && <span className="ml-2 text-[10px] font-bold uppercase text-emerald-700">lowest</span>}
+          <div key={e.supplier_id} className="flex flex-wrap items-center gap-2">
+            <div className="flex-1 basis-40 min-w-0 text-sm break-words">{e.name}{r.count > 1 && e.price === r.min && <span className="ml-2 text-[10px] font-bold uppercase text-emerald-700">lowest</span>}
               {r.count > 1 && e.price === r.max && <span className="ml-2 text-[10px] font-bold uppercase text-orange-700">highest</span>}</div>
-            <input key={e.price} type="number" step="0.01" min="0" className={input + " w-32"} defaultValue={e.price} aria-label={`${e.name} price`}
+            <input key={e.price} type="number" step="0.01" min="0" className={inputAuto + " w-32 shrink-0"} defaultValue={e.price} aria-label={`${e.name} price`}
               onBlur={(ev) => { const v = ev.target.value.trim(); if (v !== "" && Number(v) !== Number(e.price)) setPrice(String(e.supplier_id), v); }} />
             <button className="text-slate-400 hover:text-red-600 px-1" title="Remove this supplier's price" onClick={() => setPrice(String(e.supplier_id), null)}>✕</button></div>))}
         <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-dashed">
           <select className={input + " flex-1 min-w-36"} value={pick} onChange={(ev) => setPick(ev.target.value)}>
             <option value="">Add supplier…</option>{free.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}<option value="new">+ New supplier…</option></select>
           {pick === "new" && <input className={input + " flex-1 min-w-36"} placeholder="Supplier name" value={name} onChange={(ev) => setName(ev.target.value)} />}
-          <input type="number" step="0.01" min="0" className={input + " w-28"} placeholder="Price" value={price} onChange={(ev) => setP(ev.target.value)} onKeyDown={(ev) => ev.key === "Enter" && add()} />
+          <input type="number" step="0.01" min="0" className={inputAuto + " w-28"} placeholder="Price" value={price} onChange={(ev) => setP(ev.target.value)} onKeyDown={(ev) => ev.key === "Enter" && add()} />
           <button className={btn} onClick={add}>Add</button></div>
       </div>}
     </div>

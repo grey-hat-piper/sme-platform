@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ghs } from "../lib/api";
-import { Empty, Field, Panel, SearchBox, btn, has, input } from "../components/ui";
+import { Empty, Field, Panel, SearchBox, btn, has, input, inputAuto } from "../components/ui";
 import { BarChart, C, HBars } from "../components/charts";
 
 type Acc = { id: number; name: string; kind: string; opening_balance: string; notes: string; is_active: boolean };
@@ -73,7 +73,7 @@ function Overview({ go }: { go: (t: "transactions" | "loans") => void }) {
         <form className="flex flex-wrap items-end gap-2 mt-4 pt-4 border-t" onSubmit={(e: FormEvent) => { e.preventDefault(); add.mutate(); }}>
           <div className="flex-1 min-w-40"><Field label="New account"><input required className={input} placeholder="e.g. GCB Current" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field></div>
           <Field label="Type"><select className={input} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>{Object.entries(KINDS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
-          <Field label="Opening balance"><input type="number" step="0.01" className={input + " w-36"} value={f.opening_balance} onChange={(e) => setF({ ...f, opening_balance: e.target.value })} /></Field>
+          <Field label="Opening balance"><input type="number" step="0.01" className={inputAuto + " w-36"} value={f.opening_balance} onChange={(e) => setF({ ...f, opening_balance: e.target.value })} /></Field>
           <button className={btn}>Add account</button></form><Err e={add.error} />
       </Panel>
       <div className="grid gap-5 lg:grid-cols-5">
@@ -175,9 +175,9 @@ function Loans() {
               <div className="flex justify-between text-xs text-slate-500 mt-1"><span>Repaid {ghs(g.repaid)}</span><span>Total to repay {ghs(g.total_due)}{Number(l.interest_rate) > 0 ? ` (incl. ${l.interest_rate}% interest)` : ""}</span></div></div>}
             <div className="flex justify-between items-center gap-2 p-3">
               {pay?.id === l.id ? <form className="flex flex-wrap items-end gap-2" onSubmit={(e: FormEvent) => { e.preventDefault(); repay.mutate(); }}>
-                <input required autoFocus type="number" step="0.01" min="0.01" placeholder="Amount" className={input + " w-28"} value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} />
-                <select required className={input + " w-40"} value={pay.account} onChange={(e) => setPay({ ...pay, account: e.target.value })}><option value="">Pay from…</option>{accs.data?.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
-                <input required type="date" className={input + " w-40"} value={pay.date} onChange={(e) => setPay({ ...pay, date: e.target.value })} />
+                <input required autoFocus type="number" step="0.01" min="0.01" placeholder="Amount" className={inputAuto + " w-28"} value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} />
+                <select required className={inputAuto + " w-40"} value={pay.account} onChange={(e) => setPay({ ...pay, account: e.target.value })}><option value="">Pay from…</option>{accs.data?.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
+                <input required type="date" className={inputAuto + " w-40"} value={pay.date} onChange={(e) => setPay({ ...pay, date: e.target.value })} />
                 <button className={btn}>Save</button><button type="button" className="text-sm text-slate-500" onClick={() => setPay(null)}>Cancel</button><Err e={repay.error} /></form>
                 : l.kind !== "capital" && g.status !== "settled" ? <button className="border rounded px-3 py-1.5 text-sm bg-white" onClick={() => setPay({ id: l.id, amount: "", account: l.account ? String(l.account) : "", date: today() })}>Record repayment</button> : <span />}
               <button className="text-xs text-red-600" onClick={() => window.confirm("Delete this record and its linked transactions?") && del.mutate(l.id)}>Delete</button></div></div>); })}</div>}
