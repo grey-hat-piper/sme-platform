@@ -136,25 +136,32 @@ class SheetViewSet(viewsets.ModelViewSet):
 
 # ---- directory views: everything below is derived from the sheets, nothing extra to enter ----
 
+def _sheet_date(sheet):
+    """When the work happened: the contract date, else the day the sheet was created (not the last edit)."""
+    c = sheet.contract
+    return (c.contract_date if c and c.contract_date else sheet.created_at.date())
+
+
 @api_view(["GET"])
 def items_directory(request):
     out = {}
     avgs = services.market_averages()
-    for i in SheetItem.objects.select_related("sheet").order_by("sheet__updated_at", "id"):
+    for i in sorted(SheetItem.objects.select_related("sheet", "sheet__contract"), key=lambda x: (_sheet_date(x.sheet), x.sheet_id, x.line_no)):
         key = " ".join(i.item.lower().split())
         if not key:
             continue
         d = out.setdefault(key, dict(item=i.item, unit=i.unit, history=[]))
         row = services.item_row(i, avgs)
-        d["history"].append(dict(sheet=i.sheet.title, sheet_id=i.sheet_id, contract_id=i.sheet.contract_id, date=str(i.sheet.updated_at.date()), quantity=str(i.quantity), supplier=i.supplier,
+        d["history"].append(dict(sheet=(f"{i.sheet.contract.reference} · {i.sheet.contract.title}" if i.sheet.contract else i.sheet.title), sheet_id=i.sheet_id, contract_id=i.sheet.contract_id, date=str(_sheet_date(i.sheet)), quantity=format(i.quantity.normalize(), "f"), supplier=i.supplier,
                                  avg_market_price=row["avg_price"], buying_price=str(i.buying_price) if i.buying_price is not None else None,
                                  director_price=str(i.director_price) if i.director_price is not None else None,
                                  selling_price=str(i.selling_price) if i.selling_price is not None else None))
     rows = []
     for d in out.values():
-        last = d["history"][-1]
-        rows.append(dict(item=d["item"], unit=d["unit"], times_used=len(d["history"]), last_buying_price=last["buying_price"],
-                         last_selling_price=last["selling_price"], last_supplier=last["supplier"], history=list(reversed(d["history"]))))
+        newest_first = list(reversed(d["history"]))
+        latest = lambda k: next((h[k] for h in newest_first if h[k]), None if k != "supplier" else "")  # noqa: E731  newest recorded value
+        rows.append(dict(item=d["item"], unit=d["unit"], times_used=len(newest_first), last_buying_price=latest("buying_price"),
+                         last_selling_price=latest("selling_price"), last_supplier=latest("supplier"), history=newest_first))
     return Response(sorted(rows, key=lambda r: r["item"].lower()))
 
 

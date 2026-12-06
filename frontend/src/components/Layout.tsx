@@ -31,10 +31,10 @@ export default function Layout() {
   // Mobile card mode: label every cell of plain tables with its column header (CSS stacks them at <768px)
   useEffect(() => {
     const apply = () => document.querySelectorAll<HTMLTableElement>("table:not([data-grid])").forEach((t) => {
-      const heads = Array.from(t.querySelectorAll("thead th")).map((h) => (h.textContent ?? "").trim());
+      const heads = Array.from(t.querySelectorAll(":scope > thead th")).map((h) => (h.textContent ?? "").trim());
       if (!heads.length) return;
       t.classList.add("cards");
-      t.querySelectorAll("tbody tr").forEach((tr) => { let c = 0; Array.from(tr.children).forEach((td) => {
+      t.querySelectorAll(":scope > tbody > tr").forEach((tr) => { let c = 0; Array.from(tr.children).forEach((td) => {
         const el = td as HTMLTableCellElement; if (!el.hasAttribute("data-label")) el.setAttribute("data-label", heads[c] ?? "");
         c += el.colSpan || 1; }); });
     });
