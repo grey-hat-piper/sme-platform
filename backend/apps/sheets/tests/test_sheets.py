@@ -20,10 +20,10 @@ class Sheets(TestCase):
         self.assertEqual(t["shared_to_departments"], "7259.00")
 
     def test_average_comes_from_market_prices(self):
-        from apps.sheets.models import MarketPrice, Product, Store
+        from apps.sheets.models import MarketPrice, Product, Supplier
         p = Product.objects.create(name="Desk")
         for n, price in (("A", "13899"), ("B", "12600"), ("C", "15812"), ("D", "13000")):
-            MarketPrice.objects.create(product=p, store=Store.objects.create(name=n), price=D(price))
+            MarketPrice.objects.create(product=p, supplier=Supplier.objects.create(name=n), price=D(price))
         sh = sv.save_sheet(dict(title="T", items=[dict(item="Desk", product=p, quantity=D("1")), dict(item="Other", quantity=D("1"))]))
         avgs = sv.market_averages({p.id})
         rows = [sv.item_row(i, avgs) for i in sh.items.all()]

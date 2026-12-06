@@ -18,6 +18,7 @@ class Supplier(TimeStamped):
     location = models.CharField(max_length=160, blank=True)
     notes = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)
+    track_prices = models.BooleanField(default=False)  # shown as a column on Market Prices (stores and suppliers are the same thing)
 
     class Meta:
         ordering = ["name"]
@@ -35,25 +36,15 @@ class Product(TimeStamped):
         ordering = ["name"]
 
 
-class Store(TimeStamped):
-    """'STORE 1..n' columns: the shops/websites you take market prices from."""
-    name = models.CharField(max_length=120, unique=True)
-    notes = models.CharField(max_length=255, blank=True)
-    is_active = models.BooleanField(default=True)
-
-    class Meta:
-        ordering = ["name"]
-
-
 class MarketPrice(TimeStamped):
-    """What one store charges for one product. The average across stores is derived, never stored."""
+    """What one supplier (store) charges for one product. The average across suppliers is derived, never stored."""
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="market_prices")
-    store = models.ForeignKey(Store, on_delete=models.CASCADE, related_name="market_prices")
+    supplier = models.ForeignKey(Supplier, on_delete=models.CASCADE, related_name="market_prices")
     price = models.DecimalField(**MONEY)
 
     class Meta:
-        ordering = ["store_id"]
-        constraints = [models.UniqueConstraint(fields=["product", "store"], name="uniq_marketprice_product_store")]
+        ordering = ["supplier_id"]
+        constraints = [models.UniqueConstraint(fields=["product", "supplier"], name="uniq_marketprice_product_supplier")]
 
 
 class Customer(TimeStamped):

@@ -5,7 +5,6 @@ from . import views
 router = SimpleRouter()
 router.register("master/suppliers", views.SupplierViewSet, basename="master-supplier")
 router.register("master/products", views.ProductViewSet, basename="master-product")
-router.register("master/stores", views.StoreViewSet, basename="master-store")
 router.register("master/customers", views.CustomerViewSet, basename="master-customer")
 router.register("cash-accounts", views.AccountViewSet, basename="cash-account")
 router.register("cash-transactions", views.TransactionViewSet, basename="cash-transaction")

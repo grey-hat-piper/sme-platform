@@ -4,7 +4,7 @@ from datetime import date
 
 from django.db import transaction
 
-from .models import MarketPrice, PriceSheet, SheetItem, Store, SupplyContract
+from .models import MarketPrice, PriceSheet, SheetItem, SupplyContract
 
 
 def m(v) -> D:
@@ -149,11 +149,10 @@ def next_reference(year: int) -> str:
 
 @transaction.atomic
 def create_contract(data: dict) -> SupplyContract:
-    """New contract + its (empty) price sheet. Market-price columns start from your active Stores."""
+    """New contract + its (empty) price sheet. """
     data = dict(data)
     c = SupplyContract.objects.create(reference=next_reference((data.get("contract_date") or date.today()).year), **data)
-    stores = list(Store.objects.filter(is_active=True).values_list("name", flat=True)[:5])
-    PriceSheet.objects.create(contract=c, title=c.title, store_labels=stores or ["STORE 1", "STORE 2", "STORE 3", "STORE 4"])
+    PriceSheet.objects.create(contract=c, title=c.title)
     return c
 
 

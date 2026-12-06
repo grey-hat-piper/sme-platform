@@ -24,3 +24,15 @@ export function Panel({ title, children, right }: { title: string; children: Rea
 }
 
 export const Empty = ({ children }: { children: ReactNode }) => <p className="text-sm text-slate-500">{children}</p>;
+
+/** Search box with a clear button. Filtering is done by the page. */
+export function SearchBox({ value, onChange, placeholder = "Search…" }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
+  return (
+    <div className="relative w-full max-w-xs">
+      <svg viewBox="0 0 24 24" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+      <input type="search" className={input + " pl-9 pr-8"} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+      {value && <button type="button" aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 px-1" onClick={() => onChange("")}>✕</button>}
+    </div>
+  );
+}
+export const has = (q: string, ...parts: (string | number | null | undefined)[]) => parts.join(" ").toLowerCase().includes(q.trim().toLowerCase());

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, download, ghs } from "../lib/api";
-import { btn, input } from "../components/ui";
+import { SearchBox, btn, has, input } from "../components/ui";
 
 type Item = { brand: string; product: number | null; supplier_ref: number | null; item: string; quantity: string; unit: string; store_prices: (string | null)[]; supplier: string; phone: string;
   buying_price: string | null; bulk_buying_override: string | null; director_price: string | null; selling_price: string | null };
@@ -30,6 +30,7 @@ export default function PriceSheetEditor({ sheetId, onSaved }: { sheetId?: strin
   const avgOf = (it: { product: number | null }) => market.data?.rows.find((r) => r.product_id === it.product)?.average ?? null;
   const [s, setS] = useState<Sheet | null>(null);
   const [saved, setSaved] = useState(true);
+  const [fq, setFq] = useState("");
   useEffect(() => { if (q.data) { setS(q.data); setSaved(true); } }, [q.data]);
 
   const save = useMutation({
@@ -40,6 +41,7 @@ export default function PriceSheetEditor({ sheetId, onSaved }: { sheetId?: strin
   const del = useMutation({ mutationFn: () => api(`/price-sheets/${id}/`, { method: "DELETE" }).catch(() => null), onSuccess: () => { qc.invalidateQueries({ queryKey: ["sheets"] }); nav("/"); } });
   if (!s) return <p className="text-sm text-slate-500">Loading…</p>;
 
+  const hide = (i: Item) => !!fq.trim() && !has(fq, i.item, i.brand, i.supplier);
   const edit = (patch: Partial<Sheet>) => { setS({ ...s, ...patch }); setSaved(false); };
   const setItem = (i: number, patch: Partial<Item>) => edit({ items: s.items.map((it, k) => (k === i ? { ...it, ...patch } : it)) });
 
@@ -69,13 +71,14 @@ export default function PriceSheetEditor({ sheetId, onSaved }: { sheetId?: strin
         <label>Withholding %<input type="number" step="0.001" className={input} value={s.withholding_rate} onChange={(e) => edit({ withholding_rate: e.target.value })} /></label>
       </div>
 
+      <div className="flex items-center gap-3"><SearchBox value={fq} onChange={setFq} placeholder="Find an item, brand or supplier" />{fq.trim() && <span className="text-xs text-slate-500">{s.items.filter((i) => !hide(i)).length} of {s.items.length} items</span>}</div>
       <div className="hidden md:block overflow-x-auto bg-white border rounded-lg scroll-hint">
         <table data-grid className="text-sm min-w-[1250px]">
           <thead><tr>
             <th className="p-1.5">S/N</th><th>ITEM</th><th>BRAND</th><th>QTY</th><th>UNIT</th>
             <th>AVG MARKET PRICE</th><th>COMPANY BOUGHT FROM</th><th>PHONE</th><th>BUYING UNIT</th><th>BULK BUYING</th><th>BUYING UNIT (DIRECTOR)</th><th>BULK (DIRECTOR)</th><th>SELLING UNIT</th><th>BULK SALE</th><th></th></tr></thead>
           <tbody>{s.items.map((it, i) => (
-            <tr key={i} className="border-t align-top">
+            <tr key={i} className={`align-top ${hide(it) ? "hidden" : ""}`}>
               <td className="p-1.5">{i + 1}</td>
               <td className="min-w-72">
                 <select className={cell + " mb-1"} value={it.product ?? ""} onChange={(e) => { const p = products.data?.find((x) => x.id === Number(e.target.value));
@@ -108,7 +111,7 @@ export default function PriceSheetEditor({ sheetId, onSaved }: { sheetId?: strin
         {s.items.map((it, i) => { const b = mul(it.quantity, it.buying_price), d = mul(it.quantity, it.director_price), sl = mul(it.quantity, it.selling_price); const a = avgOf(it);
           const f = (l: string, el: ReactNode) => <label className="block text-[11px] font-bold uppercase tracking-wide text-slate-500">{l}<div className="mt-1 font-normal normal-case text-sm">{el}</div></label>;
           return (
-          <div key={i} className="bg-white border border-slate-300 border-l-4 border-l-accent rounded-lg overflow-hidden shadow-sm">
+          <div key={i} className={`bg-white border border-slate-300 border-l-4 border-l-accent rounded-lg overflow-hidden shadow-sm ${hide(it) ? "hidden" : ""}`}>
             <div className="flex items-center justify-between bg-slate-100 px-3 py-2"><span className="font-semibold text-navy-900">#{i + 1} {it.brand}</span>
               <button className="text-red-600 text-sm" onClick={() => edit({ items: s.items.filter((_, k) => k !== i) })}>Remove ✕</button></div>
             <div className="p-3 space-y-3">

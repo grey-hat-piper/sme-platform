@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api, ghs } from "../lib/api";
-import { Empty, Panel, input } from "../components/ui";
+import { Empty, Panel, SearchBox } from "../components/ui";
 
 type Hist = { sheet: string; sheet_id: number; date: string; quantity: string; supplier: string; avg_market_price: string | null; buying_price: string | null; director_price: string | null; selling_price: string | null };
 type It = { item: string; unit: string; times_used: number; last_buying_price: string | null; last_selling_price: string | null; last_supplier: string; history: Hist[] };
@@ -12,12 +12,12 @@ export function Items() {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const list = useQuery({ queryKey: ["dir-items"], queryFn: () => api<It[]>("/directory/items/") });
-  const rows = list.data?.filter((s) => s.item.toLowerCase().includes(q.toLowerCase()));
+  const rows = list.data?.filter((s) => `${s.item} ${s.last_supplier}`.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold text-navy-900">Price History</h1>
       <p className="text-sm text-slate-600">Every item you have priced, with its price history across sheets. Use it to see what you paid and sold for last time.</p>
-      <input className={input + " max-w-sm"} placeholder="Search items" value={q} onChange={(e) => setQ(e.target.value)} />
+      <SearchBox value={q} onChange={setQ} placeholder="Search items, suppliers" />
       <Panel title="Item price history">
         {!rows?.length ? <Empty>No items yet.</Empty> : (
           <table className="w-full text-sm"><thead className="text-left text-slate-500"><tr><th>Item</th><th>Used</th><th className="text-right">Last buying</th><th className="text-right">Last selling</th><th>Last supplier</th></tr></thead>

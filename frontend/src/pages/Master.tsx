@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
-import { Empty, Field, Panel, btn, input } from "../components/ui";
+import { Empty, Field, Panel, SearchBox, btn, has, input } from "../components/ui";
 
 type Row = { id: number; is_active: boolean; [k: string]: string | number | boolean };
 type FieldDef = { key: string; label: string; long?: boolean; required?: boolean };
@@ -13,6 +13,8 @@ function Master({ title, hint, path, fields }: { title: string; hint: string; pa
   const blank = Object.fromEntries(fields.map((f) => [f.key, ""]));
   const [f, setF] = useState<Record<string, string>>(blank);
   const [editing, setEditing] = useState<number | null>(null);
+  const [q, setQ] = useState("");
+  const shown = list.data?.filter((r) => has(q, ...fields.map((d) => String(r[d.key] ?? "")))) ?? [];
   const done = () => { setF(blank); setEditing(null); qc.invalidateQueries({ queryKey: ["master", path] }); };
   const save = useMutation({
     mutationFn: () => api(editing ? `/master/${path}/${editing}/` : `/master/${path}/`, { method: editing ? "PUT" : "POST", body: JSON.stringify({ ...f, is_active: true }) }),
@@ -41,10 +43,10 @@ function Master({ title, hint, path, fields }: { title: string; hint: string; pa
           </div>
         </form>
       </Panel>
-      <Panel title={`All (${list.data?.length ?? 0})`}>
-        {!list.data?.length ? <Empty>Nothing here yet.</Empty> : (
+      <Panel title={`All (${shown.length}${q ? ` of ${list.data?.length ?? 0}` : ""})`} right={<SearchBox value={q} onChange={setQ} placeholder={`Search ${title.toLowerCase()}`} />}>
+        {!shown.length ? <Empty>{q ? "No matches." : "Nothing here yet."}</Empty> : (
           <table className="w-full text-sm"><thead className="text-left text-slate-500"><tr>{fields.map((d) => <th key={d.key}>{d.label}</th>)}<th /></tr></thead>
-            <tbody>{list.data.map((r) => (<tr key={r.id} className="border-t align-top">
+            <tbody>{shown.map((r) => (<tr key={r.id} className="border-t align-top">
               {fields.map((d) => <td key={d.key} className="py-1.5 pr-3 max-w-md whitespace-pre-wrap">{String(r[d.key] ?? "")}</td>)}
               <td className="whitespace-nowrap space-x-3"><button className="text-link" onClick={() => { setEditing(r.id); setF(Object.fromEntries(fields.map((d) => [d.key, String(r[d.key] ?? "")]))); window.scrollTo(0, 0); }}>Edit</button>
                 <button className="text-red-600" onClick={() => window.confirm("Delete? Existing sheets keep their typed values.") && remove.mutate(r.id)}>Delete</button></td></tr>))}</tbody></table>)}
@@ -53,7 +55,7 @@ function Master({ title, hint, path, fields }: { title: string; hint: string; pa
   );
 }
 
-export const Suppliers = () => <Master title="Suppliers" path="suppliers" hint="Companies you buy from (“Company bought from” and “Phone number” on the sheet)."
+export const Suppliers = () => <Master title="Suppliers" path="suppliers" hint="Companies and stores you buy from. They are also the store columns on Market Prices (add them there)."
   fields={[{ key: "name", label: "Company name", required: true }, { key: "phone", label: "Phone number" }, { key: "location", label: "Location" }, { key: "notes", label: "Notes", long: true }]} />;
 export const Products = () => <Master title="Products" path="products" hint="Items you supply. The full specification is what prints on the sheet."
   fields={[{ key: "name", label: "Short name", required: true }, { key: "brand", label: "Brand" }, { key: "unit", label: "Unit (e.g. LAPTOP, DESKTOP)" }, { key: "description", label: "Full item description / specification", long: true }]} />;

@@ -6,7 +6,7 @@ from rest_framework.response import Response
 
 from . import ledger, services
 from .models import Account, Loan, Transaction
-from .models import Customer, MarketPrice, PriceSheet, Product, SheetItem, Store, Supplier, SupplyContract
+from .models import Customer, MarketPrice, PriceSheet, Product, SheetItem, Supplier, SupplyContract
 
 M = dict(max_digits=14, decimal_places=2, required=False, allow_null=True)
 
@@ -29,19 +29,13 @@ class ItemSerializer(serializers.ModelSerializer):
 class SupplierSerializer(serializers.ModelSerializer):
     class Meta:
         model = Supplier
-        fields = ["id", "name", "phone", "location", "notes", "is_active"]
+        fields = ["id", "name", "phone", "location", "notes", "is_active", "track_prices"]
 
 
 class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = ["id", "name", "brand", "description", "unit", "is_active"]
-
-
-class StoreSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Store
-        fields = ["id", "name", "notes", "is_active"]
 
 
 class CustomerSerializer(serializers.ModelSerializer):
@@ -98,11 +92,6 @@ class ContractViewSet(viewsets.ModelViewSet):
             ledger.record_contract_payment(c, {k: v for k, v in s.validated_data.items() if k in ("account", "date", "amount", "description")})
         rows = Transaction.objects.filter(contract=c, direction="in").select_related("account")
         return Response({"payments": TransactionSerializer(rows, many=True).data, **ledger.contract_position(c)}, status=201 if request.method == "POST" else 200)
-
-
-class StoreViewSet(MasterViewSet):
-    queryset = Store.objects.all()
-    serializer_class = StoreSerializer
 
 
 class SheetSerializer(serializers.ModelSerializer):
@@ -198,11 +187,11 @@ def dashboard(request):
 
 @api_view(["GET"])
 def market_prices(request):
-    """Grid for the Market Prices tab: one row per product, one column per active store, plus the average."""
-    stores = list(Store.objects.filter(is_active=True).order_by("id"))
+    """Grid for the Market Prices tab: one row per product, one column per tracked supplier, plus the average."""
+    stores = list(Supplier.objects.filter(is_active=True, track_prices=True).order_by("id"))
     prices = {}
     for mp in MarketPrice.objects.all():
-        prices.setdefault(mp.product_id, {})[mp.store_id] = mp.price
+        prices.setdefault(mp.product_id, {})[mp.supplier_id] = mp.price
     rows = []
     for p in Product.objects.filter(is_active=True).order_by("name"):
         pr = prices.get(p.id, {})
@@ -210,22 +199,22 @@ def market_prices(request):
         rows.append(dict(product_id=p.id, name=p.name, brand=p.brand, unit=p.unit,
                          prices={str(s.id): str(pr[s.id]) for s in stores if s.id in pr},
                          average=str(services.m(sum(vals) / len(vals))) if vals else None, count=len(vals)))
-    return Response(dict(stores=[dict(id=s.id, name=s.name) for s in stores], rows=rows))
+    return Response(dict(suppliers=[dict(id=s.id, name=s.name) for s in stores], rows=rows))
 
 
 @api_view(["PUT"])
 def set_market_prices(request, product_id):
-    """Body: {"prices": {"<store_id>": "12.50" | null}}. Blank/null removes that store's price."""
+    """Body: {"prices": {"<supplier_id>": "12.50" | null}}. Blank/null removes that supplier's price."""
     product = Product.objects.get(pk=product_id)
     for sid, val in (request.data.get("prices") or {}).items():
-        store = Store.objects.get(pk=int(sid))
+        store = Supplier.objects.get(pk=int(sid))
         price = services.num(val)
         if price is None:
-            MarketPrice.objects.filter(product=product, store=store).delete()
+            MarketPrice.objects.filter(product=product, supplier=store).delete()
         elif price < 0:
             return Response({"detail": "Price cannot be negative."}, status=400)
         else:
-            MarketPrice.objects.update_or_create(product=product, store=store, defaults={"price": services.m(price)})
+            MarketPrice.objects.update_or_create(product=product, supplier=store, defaults={"price": services.m(price)})
     return Response({"ok": True})
 
 

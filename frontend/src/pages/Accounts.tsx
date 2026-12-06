@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ghs } from "../lib/api";
-import { Empty, Field, Panel, btn, input } from "../components/ui";
+import { Empty, Field, Panel, SearchBox, btn, has, input } from "../components/ui";
 import { BarChart, C, HBars } from "../components/charts";
 
 type Acc = { id: number; name: string; kind: string; opening_balance: string; notes: string; is_active: boolean };
@@ -91,6 +91,7 @@ function Transactions() {
   const qc = useQueryClient();
   const accs = useQuery({ queryKey: ["cash-accounts"], queryFn: () => api<Acc[]>("/cash-accounts/") });
   const [flt, setFlt] = useState("");
+  const [q, setQ] = useState("");
   const tx = useQuery({ queryKey: ["tx", flt], queryFn: () => api<Tx[]>(`/cash-transactions/${flt ? `?account=${flt}` : ""}`) });
   const blank = { account: "", date: today(), direction: "out", amount: "", category: "", party: "", description: "" };
   const [f, setF] = useState(blank);
@@ -100,6 +101,7 @@ function Transactions() {
   });
   const del = useMutation({ mutationFn: (id: number) => api(`/cash-transactions/${id}/`, { method: "DELETE" }), onSuccess: () => qc.invalidateQueries() });
   const set = (p: Partial<typeof f>) => setF({ ...f, ...p });
+  const rows = tx.data?.filter((t) => has(q, t.category, t.party, t.description, t.account_name, t.amount, t.date)) ?? [];
   return (
     <div className="space-y-5">
       <Panel title="Record money in / out">
@@ -115,10 +117,10 @@ function Transactions() {
             <div className="sm:col-span-2"><Field label="Note"><input className={input} value={f.description} onChange={(e) => set({ description: e.target.value })} /></Field></div>
             <div className="sm:col-span-2 lg:col-span-4 flex items-center gap-3"><button className={btn}>Save transaction</button><Err e={add.error} /></div></form>}
       </Panel>
-      <Panel title={`Transactions (${tx.data?.length ?? 0})`} right={<select className="border rounded px-2 py-1 text-sm bg-white" value={flt} onChange={(e) => setFlt(e.target.value)}><option value="">All accounts</option>{accs.data?.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}>
-        {!tx.data?.length ? <Empty>No transactions yet.</Empty> : <div className="overflow-x-auto"><table className="text-sm">
+      <Panel title={`Transactions (${rows.length})`} right={<div className="flex flex-wrap gap-2 items-center"><SearchBox value={q} onChange={setQ} placeholder="Search category, party, note" /><select className="border rounded px-2 py-2 text-sm bg-white" value={flt} onChange={(e) => setFlt(e.target.value)}><option value="">All accounts</option>{accs.data?.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>}>
+        {!rows.length ? <Empty>{q ? "No matches." : "No transactions yet."}</Empty> : <div className="overflow-x-auto"><table className="text-sm">
           <thead><tr><th>Date</th><th>Account</th><th>Category</th><th>Party / note</th><th className="num">In</th><th className="num">Out</th><th></th></tr></thead>
-          <tbody>{tx.data.map((t) => <tr key={t.id}>
+          <tbody>{rows.map((t) => <tr key={t.id}>
             <td className="whitespace-nowrap">{t.date}</td><td>{t.account_name}</td><td>{t.category}</td>
             <td>{t.party}{t.description && <div className="text-xs text-slate-500">{t.description}</div>}</td>
             <td className="num text-emerald-700">{t.direction === "in" ? ghs(t.amount) : ""}</td><td className="num text-red-700">{t.direction === "out" ? ghs(t.amount) : ""}</td>
@@ -138,6 +140,8 @@ function Loans() {
     mutationFn: () => api("/cash-loans/", { method: "POST", body: JSON.stringify({ ...f, due_date: f.due_date || null, account: f.account ? Number(f.account) : null }) }),
     onSuccess: () => { setF(blank); qc.invalidateQueries(); },
   });
+  const [q, setQ] = useState("");
+  const shown = loans.data?.filter((l) => has(q, l.lender, l.purpose, l.kind, l.figures.status)) ?? [];
   const [pay, setPay] = useState<{ id: number; amount: string; account: string; date: string } | null>(null);
   const repay = useMutation({
     mutationFn: () => api(`/cash-loans/${pay!.id}/repay/`, { method: "POST", body: JSON.stringify({ amount: pay!.amount, account: Number(pay!.account), date: pay!.date }) }),
@@ -160,8 +164,8 @@ function Loans() {
           <div className="sm:col-span-2 lg:col-span-4 flex items-center gap-3"><button className={btn}>Add</button><Err e={add.error} />
             <span className="text-xs text-slate-500">If an account is chosen, the cash is added to it automatically.</span></div></form>
       </Panel>
-      <Panel title={`Loans & funds (${loans.data?.length ?? 0})`}>
-        {!loans.data?.length ? <Empty>Nothing recorded yet.</Empty> : <div className="space-y-3">{loans.data.map((l) => { const g = l.figures; return (
+      <Panel title={`Loans & funds (${shown.length})`} right={<SearchBox value={q} onChange={setQ} placeholder="Search lender, purpose" />}>
+        {!shown.length ? <Empty>{q ? "No matches." : "Nothing recorded yet."}</Empty> : <div className="space-y-3">{shown.map((l) => { const g = l.figures; return (
           <div key={l.id} className="border border-slate-300 border-l-4 border-l-accent rounded-lg bg-white">
             <div className="flex flex-wrap justify-between gap-2 p-3">
               <div><b>{l.lender}</b> <span className={`ml-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${STATUS[g.status]}`}>{g.status}</span>

@@ -2,7 +2,7 @@ import { FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, ghs } from "../lib/api";
-import { Empty, Field, Panel, btn, input } from "../components/ui";
+import { Empty, Field, Panel, SearchBox, btn, input } from "../components/ui";
 
 export type Totals = Record<string, string>;
 export type SC = { id: number; reference: string; title: string; customer: number | null; customer_name: string; contract_date: string | null; delivery_date: string | null;
@@ -62,7 +62,7 @@ export default function SupplyContracts() {
           </form>
         </Panel>)}
       <div className="flex flex-wrap gap-2 items-center">
-        <input className={input + " max-w-xs"} placeholder="Search reference, title, customer" value={q} onChange={(e) => setQ(e.target.value)} />
+        <SearchBox value={q} onChange={setQ} placeholder="Search reference, title, customer" />
         {["", ...STAGES].map((s) => <button key={s} onClick={() => setStage(s)} className={`px-3 py-1.5 rounded text-sm border capitalize ${stage === s ? "bg-navy-700 text-white" : "bg-white"}`}>{s || "All"}</button>)}
       </div>
       <Panel title={`Contracts (${rows.length})`}>
