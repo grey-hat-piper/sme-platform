@@ -34,7 +34,7 @@ export default function Layout() {
       if (!heads.length) return;
       t.classList.add("cards");
       t.querySelectorAll("tbody tr").forEach((tr) => { let c = 0; Array.from(tr.children).forEach((td) => {
-        const el = td as HTMLElement; if (!el.hasAttribute("data-label")) el.setAttribute("data-label", heads[c] ?? "");
+        const el = td as HTMLTableCellElement; if (!el.hasAttribute("data-label")) el.setAttribute("data-label", heads[c] ?? "");
         c += el.colSpan || 1; }); });
     });
     apply(); let t = 0;
