@@ -1,11 +1,10 @@
 from django.http import HttpResponse
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
-from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
 from . import services
-from .models import Customer, PriceSheet, Product, SheetItem, Store, Supplier, SupplyContract
+from .models import Customer, MarketPrice, PriceSheet, Product, SheetItem, Store, Supplier, SupplyContract
 
 M = dict(max_digits=14, decimal_places=2, required=False, allow_null=True)
 
@@ -103,7 +102,10 @@ class SheetSerializer(serializers.ModelSerializer):
         fields = ["id", "title", "customer", "date", "store_labels", "transport", "vat_rate", "withholding_rate", "status", "notes",
                   "items", "computed_items", "totals", "updated_at"]
 
-    def get_computed_items(self, o): return [services.item_row(i) for i in o.items.all()]
+    def get_computed_items(self, o):
+        items = list(o.items.all())
+        avgs = services.market_averages({i.product_id for i in items if i.product_id})
+        return [services.item_row(i, avgs) for i in items]
     def get_totals(self, o): return services.totals(o)
 
     def create(self, v): return services.save_sheet(dict(v))
@@ -130,16 +132,6 @@ class SheetViewSet(viewsets.ModelViewSet):
         d["items"] = [dict(x) for x in data["items"]]
         return Response(SheetSerializer(services.save_sheet(d)).data, status=201)
 
-    @action(detail=False, methods=["post"], parser_classes=[MultiPartParser], url_path="import")
-    def import_file(self, request):
-        f = request.FILES.get("file")
-        if not f:
-            return Response({"detail": "Choose an .xlsx file."}, status=400)
-        try:
-            return Response(SheetSerializer(services.import_xlsx(f)).data, status=201)
-        except Exception as e:  # unreadable or unexpected layout
-            return Response({"detail": f"Could not read this file: {e}"}, status=400)
-
 
 # ---- directory views: everything below is derived from the sheets, nothing extra to enter ----
 from rest_framework.decorators import api_view  # noqa: E402
@@ -163,12 +155,13 @@ def suppliers_directory(request):
 @api_view(["GET"])
 def items_directory(request):
     out = {}
+    avgs = services.market_averages()
     for i in SheetItem.objects.select_related("sheet").order_by("sheet__updated_at", "id"):
         key = " ".join(i.item.lower().split())
         if not key:
             continue
         d = out.setdefault(key, dict(item=i.item, unit=i.unit, history=[]))
-        row = services.item_row(i)
+        row = services.item_row(i, avgs)
         d["history"].append(dict(sheet=i.sheet.title, sheet_id=i.sheet_id, date=str(i.sheet.updated_at.date()), quantity=str(i.quantity), supplier=i.supplier,
                                  avg_market_price=row["avg_price"], buying_price=str(i.buying_price) if i.buying_price is not None else None,
                                  director_price=str(i.director_price) if i.director_price is not None else None,
@@ -188,3 +181,36 @@ def dashboard(request):
     today = _d.today()
     start = {"year": _d(today.year, 1, 1), "6m": today - timedelta(days=183), "3m": today - timedelta(days=92)}.get(r)
     return Response(services.dashboard(start, None))
+
+
+@api_view(["GET"])
+def market_prices(request):
+    """Grid for the Market Prices tab: one row per product, one column per active store, plus the average."""
+    stores = list(Store.objects.filter(is_active=True).order_by("id"))
+    prices = {}
+    for mp in MarketPrice.objects.all():
+        prices.setdefault(mp.product_id, {})[mp.store_id] = mp.price
+    rows = []
+    for p in Product.objects.filter(is_active=True).order_by("name"):
+        pr = prices.get(p.id, {})
+        vals = [pr[s.id] for s in stores if s.id in pr]
+        rows.append(dict(product_id=p.id, name=p.name, brand=p.brand, unit=p.unit,
+                         prices={str(s.id): str(pr[s.id]) for s in stores if s.id in pr},
+                         average=str(services.m(sum(vals) / len(vals))) if vals else None, count=len(vals)))
+    return Response(dict(stores=[dict(id=s.id, name=s.name) for s in stores], rows=rows))
+
+
+@api_view(["PUT"])
+def set_market_prices(request, product_id):
+    """Body: {"prices": {"<store_id>": "12.50" | null}}. Blank/null removes that store's price."""
+    product = Product.objects.get(pk=product_id)
+    for sid, val in (request.data.get("prices") or {}).items():
+        store = Store.objects.get(pk=int(sid))
+        price = services.num(val)
+        if price is None:
+            MarketPrice.objects.filter(product=product, store=store).delete()
+        elif price < 0:
+            return Response({"detail": "Price cannot be negative."}, status=400)
+        else:
+            MarketPrice.objects.update_or_create(product=product, store=store, defaults={"price": services.m(price)})
+    return Response({"ok": True})

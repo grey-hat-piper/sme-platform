@@ -19,27 +19,29 @@ class Sheets(TestCase):
         self.assertEqual((t["vat"], t["net_total"], t["withholding"], t["remaining"]), ("7140.00", "42840.00", "1071.00", "34629.00"))
         self.assertEqual(t["shared_to_departments"], "7259.00")
 
-    def test_average_ignores_missing_stores(self):
-        s = sample()
-        rows = [sv.item_row(i) for i in s.items.all()]
+    def test_average_comes_from_market_prices(self):
+        from apps.sheets.models import MarketPrice, Product, Store
+        p = Product.objects.create(name="Desk")
+        for n, price in (("A", "13899"), ("B", "12600"), ("C", "15812"), ("D", "13000")):
+            MarketPrice.objects.create(product=p, store=Store.objects.create(name=n), price=D(price))
+        sh = sv.save_sheet(dict(title="T", items=[dict(item="Desk", product=p, quantity=D("1")), dict(item="Other", quantity=D("1"))]))
+        avgs = sv.market_averages({p.id})
+        rows = [sv.item_row(i, avgs) for i in sh.items.all()]
         self.assertEqual(rows[0]["avg_price"], "13827.75")
         self.assertIsNone(rows[1]["avg_price"])
 
-    def test_export_has_formulas_and_roundtrips(self):
-        import io
-        s = sample()
-        data = sv.export_xlsx(s)
-        s2 = sv.import_xlsx(io.BytesIO(data))
-        self.assertEqual(sv.totals(s2), sv.totals(s))
-        self.assertEqual(s2.items.count(), 2)
+    def test_export_has_formulas(self):
+        import io, openpyxl
+        ws = openpyxl.load_workbook(io.BytesIO(sv.export_xlsx(sample()))).active
+        self.assertEqual(ws["J3"].value, "=D3*I3")
+        self.assertEqual(ws["I3"].value, 11000)
+        self.assertEqual(ws["J6"].value, "=SUM(J3:J5)")
 
     def test_bulk_override_absorbs_transport(self):
         s = sv.save_sheet(dict(title="T", transport=D("500"), items=[
             dict(item="A", quantity=D("1"), buying_price=D("11000")),
             dict(item="B", quantity=D("1"), buying_price=D("9000"), bulk_buying_override=D("8500"))]))
         self.assertEqual(sv.totals(s)["total_buying"], "20000.00")
-        s2 = sv.import_xlsx(__import__("io").BytesIO(sv.export_xlsx(s)))
-        self.assertEqual(sv.totals(s2)["total_buying"], "20000.00")
 
 
 class Contracts(TestCase):

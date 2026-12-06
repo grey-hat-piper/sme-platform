@@ -16,7 +16,7 @@ const ICON = {
 };
 const NAV: [string, string, ReactNode][] = [
   ["Dashboard", "/", ICON.dashboard], ["Contracts", "/contracts", ICON.contracts], ["Customers", "/customers", ICON.customers], ["Products", "/products", ICON.products],
-  ["Suppliers", "/suppliers", ICON.suppliers], ["Market Stores", "/stores", ICON.stores], ["Price History", "/items", ICON.history],
+  ["Suppliers", "/suppliers", ICON.suppliers], ["Market Prices", "/market-prices", ICON.stores], ["Price History", "/items", ICON.history],
 ];
 
 const read = () => { try { return localStorage.getItem("sme_nav_collapsed") === "1"; } catch { return false; } };

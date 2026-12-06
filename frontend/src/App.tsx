@@ -23,7 +23,7 @@ export default function App() {
         <Route path="customers" element={<Customers />} />
         <Route path="products" element={<Products />} />
         <Route path="suppliers" element={<Suppliers />} />
-        <Route path="stores" element={<Stores />} />
+        <Route path="market-prices" element={<MarketPrices />} />
         <Route path="items" element={<Items />} />
         <Route path="*" element={<ComingSoon />} />
       </Route>

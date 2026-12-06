@@ -45,6 +45,17 @@ class Store(TimeStamped):
         ordering = ["name"]
 
 
+class MarketPrice(TimeStamped):
+    """What one store charges for one product. The average across stores is derived, never stored."""
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="market_prices")
+    store = models.ForeignKey(Store, on_delete=models.CASCADE, related_name="market_prices")
+    price = models.DecimalField(**MONEY)
+
+    class Meta:
+        ordering = ["store_id"]
+        constraints = [models.UniqueConstraint(fields=["product", "store"], name="uniq_marketprice_product_store")]
+
+
 class Customer(TimeStamped):
     """Who the contract is with (ministry, school, company...)."""
     name = models.CharField(max_length=200, unique=True)

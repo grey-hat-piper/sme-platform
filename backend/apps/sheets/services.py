@@ -4,7 +4,7 @@ from datetime import date
 
 from django.db import transaction
 
-from .models import PriceSheet, SheetItem, Store, SupplyContract
+from .models import MarketPrice, PriceSheet, SheetItem, Store, SupplyContract
 
 
 def m(v) -> D:
@@ -27,16 +27,25 @@ def bulk_buying(i: SheetItem):
     return m(i.quantity * i.buying_price) if i.buying_price is not None else None
 
 
-def item_row(i: SheetItem) -> dict:
-    prices = [num(p) for p in (i.store_prices or [])]
-    have = [p for p in prices if p is not None]
+def market_averages(product_ids=None) -> dict:
+    """product_id -> average of that product's prices across stores (the Market Prices tab figure)."""
+    qs = MarketPrice.objects.all()
+    if product_ids is not None:
+        qs = qs.filter(product_id__in=list(product_ids))
+    acc = {}
+    for pid, price in qs.values_list("product_id", "price"):
+        acc.setdefault(pid, []).append(price)
+    return {pid: m(sum(v) / len(v)) for pid, v in acc.items()}
+
+
+def item_row(i: SheetItem, averages: dict | None = None) -> dict:
     q = i.quantity
-    f = lambda a, b: m(q * b) if b is not None else None  # noqa: E731
+    f = lambda b: str(m(q * b)) if b is not None else None  # noqa: E731
     bulk = bulk_buying(i)
-    return {"avg_price": str(m(sum(have) / len(have))) if have else None,
+    avg = (averages or {}).get(i.product_id)
+    return {"avg_price": str(avg) if avg is not None else None,
             "bulk_buying": str(bulk) if bulk is not None else None,
-            "director_bulk": str(f(q, i.director_price)) if i.director_price is not None else None,
-            "bulk_sale": str(f(q, i.selling_price)) if i.selling_price is not None else None}
+            "director_bulk": f(i.director_price), "bulk_sale": f(i.selling_price)}
 
 
 def totals(sheet: PriceSheet) -> dict:
@@ -71,42 +80,8 @@ def save_sheet(data: dict, sheet: PriceSheet | None = None) -> PriceSheet:
     return sheet
 
 
-def import_xlsx(file) -> PriceSheet:
-    """Read a sheet laid out like the owner's template (header row containing ITEM / QUANTITY / STORE n ...)."""
-    import openpyxl
-    ws = openpyxl.load_workbook(file).active
-    hdr = next((r for r in range(1, 15) if str(ws.cell(r, 2).value or "").strip().upper() == "ITEM"), None)
-    if hdr is None:
-        raise ValueError("Could not find the header row (a cell reading ITEM in column B).")
-    cols = {str(ws.cell(hdr, c).value or "").strip().upper(): c for c in range(1, ws.max_column + 1)}
-    stores = [(k, c) for k, c in cols.items() if k.startswith("STORE")]
-    get = lambda r, *names: next((ws.cell(r, cols[n]).value for n in names if n in cols), None)  # noqa: E731
-    title = ws.cell(hdr - 1, 2).value or "Imported price sheet"
-    items, transport, r = [], D("0"), hdr + 1
-    while r <= ws.max_row:
-        label = str(ws.cell(r, 2).value or "").strip()
-        if label.upper().startswith("TRANSPORT"):
-            transport = num(ws.cell(r, cols.get("BULK BUYING PRICE", 13)).value) or D("0")
-            break
-        if label.upper() in ("TOTAL", ""):
-            if label:
-                break
-            r += 1
-            continue
-        items.append(dict(
-            item=label, quantity=num(get(r, "QUANTITY")) or D("1"), unit=str(get(r, "UNIT") or ""),
-            store_prices=[str(num(ws.cell(r, c).value)) if num(ws.cell(r, c).value) is not None else None for _, c in stores],
-            supplier=str(get(r, "COMPANY BOUGHT FROM") or ""), phone=str(get(r, "PHONE NUMBER") or ""),
-            buying_price=num(get(r, "BUYING UNIT PRICE")), director_price=num(get(r, "BUYING UNIT PRICE(TO DIRECTOR)")),
-            selling_price=num(get(r, "ACTUAL SELLING UNIT PRICE")),
-            bulk_buying_override=(num(get(r, "BULK BUYING PRICE")) if not str(get(r, "BULK BUYING PRICE") or "").startswith("=") else None)))
-        r += 1
-    return save_sheet(dict(title=str(title), store_labels=[k for k, _ in stores] or ["STORE 1"], transport=transport,
-                           date=date.today(), items=items))
-
-
 def export_xlsx(sheet: PriceSheet) -> bytes:
-    """Rebuild the owner's sheet layout WITH live formulas so it keeps calculating in Excel."""
+    """Excel copy of the sheet with live formulas. Market price = the product's average across stores."""
     import io
     import openpyxl
     from openpyxl.styles import Alignment, Font, PatternFill
@@ -114,46 +89,45 @@ def export_xlsx(sheet: PriceSheet) -> bytes:
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Sheet1"
-    labels = list(sheet.store_labels)[:4] + [""] * (4 - len(sheet.store_labels))
-    head = ["S/N", "ITEM", "QUANTITY", "UNIT"] + [l or f"STORE {i+1}" for i, l in enumerate(labels)] + [
-        "avg UNIT PRICE", "COMPANY BOUGHT FROM", "PHONE NUMBER", "Buying UNIT PRICE", "BULK BUYING PRICE",
-        "Buying UNIT PRICE(TO DIRECTOR)", "BULK BUYING PRICE(TO DIRECTOR)", "actual selling UNIT PRICE", "BULK SALE"]
-    ws.merge_cells("B1:Q1")
+    items = list(sheet.items.all())
+    avgs = market_averages({i.product_id for i in items if i.product_id})
+    head = ["S/N", "ITEM", "BRAND", "QUANTITY", "UNIT", "AVG MARKET PRICE", "COMPANY BOUGHT FROM", "PHONE NUMBER", "Buying UNIT PRICE",
+            "BULK BUYING PRICE", "Buying UNIT PRICE(TO DIRECTOR)", "BULK BUYING PRICE(TO DIRECTOR)", "actual selling UNIT PRICE", "BULK SALE"]
+    ws.merge_cells("B1:N1")
     ws["B1"], ws["B1"].font, ws["B1"].alignment = sheet.title, Font(bold=True, size=14), Alignment(horizontal="center")
     bold, fill = Font(bold=True), PatternFill("solid", fgColor="DDE6F3")
     for c, h in enumerate(head, 1):
         cell = ws.cell(2, c, h)
         cell.font, cell.fill, cell.alignment = bold, fill, Alignment(wrap_text=True, vertical="center")
-    items = list(sheet.items.all())
     r = 3
     for n, i in enumerate(items):
-        sp = (i.store_prices or []) + [None] * 4
         ws.cell(r, 1, n + 1)
-        ws.cell(r, 2, f"{i.item} ({i.brand})" if i.brand else i.item).alignment = Alignment(wrap_text=True, vertical="top")
-        ws.cell(r, 3, float(i.quantity)); ws.cell(r, 4, i.unit)
-        for k in range(4):
-            v = num(sp[k]); ws.cell(r, 5 + k, float(v) if v is not None else "-")
-        ws.cell(r, 9, f"=IFERROR(AVERAGE(E{r}:H{r}),\"-\")")
-        ws.cell(r, 10, i.supplier); ws.cell(r, 11, i.phone)
-        for col, val in ((12, i.buying_price), (14, i.director_price), (16, i.selling_price)):
-            if val is not None: ws.cell(r, col, float(val))
-        ws.cell(r, 13, float(i.bulk_buying_override) if i.bulk_buying_override is not None else f"=C{r}*L{r}"); ws.cell(r, 15, f"=N{r}*C{r}"); ws.cell(r, 17, f"=C{r}*P{r}")
+        ws.cell(r, 2, i.item).alignment = Alignment(wrap_text=True, vertical="top")
+        ws.cell(r, 3, i.brand); ws.cell(r, 4, float(i.quantity)); ws.cell(r, 5, i.unit)
+        ws.cell(r, 6, float(avgs[i.product_id]) if i.product_id in avgs else "-")
+        ws.cell(r, 7, i.supplier); ws.cell(r, 8, i.phone)
+        for col, val in ((9, i.buying_price), (11, i.director_price), (13, i.selling_price)):
+            if val is not None:
+                ws.cell(r, col, float(val))
+        ws.cell(r, 10, float(i.bulk_buying_override) if i.bulk_buying_override is not None else f"=D{r}*I{r}")
+        ws.cell(r, 12, f"=K{r}*D{r}"); ws.cell(r, 14, f"=D{r}*M{r}")
         r += 1
     last = max(r - 1, 3)
-    ws.cell(r, 2, "TRANSPORT & ANCILLIARY"); ws.cell(r, 13, float(sheet.transport))
+    ws.cell(r, 2, "TRANSPORT & ANCILLIARY"); ws.cell(r, 10, float(sheet.transport))
     t = r + 1
     ws.cell(t, 2, "TOTAL").font = bold
-    ws.cell(t, 13, f"=SUM(M3:M{r})"); ws.cell(t, 15, f"=SUM(O3:O{last})"); ws.cell(t, 17, f"=SUM(Q3:Q{last})")
-    ws.cell(t + 1, 16, "NET TOTAL"); ws.cell(t + 1, 17, f"=Q{t}+Q{t+2}")
-    ws.cell(t + 2, 2, "PROFIT"); ws.cell(t + 2, 3, f"=O{t}-M{t}")
-    ws.cell(t + 2, 16, f"VAT({D(str(sheet.vat_rate)).normalize():f}%)"); ws.cell(t + 2, 17, f"={sheet.vat_rate}%*Q{t}")
-    ws.cell(t + 3, 2, "SHARED TO DEPARTMENTS"); ws.cell(t + 3, 3, f"=Q{t+4}-O{t}")
-    ws.cell(t + 3, 16, f"WITHHOLDINGS({D(str(sheet.withholding_rate)).normalize():f}%)"); ws.cell(t + 3, 17, f"=Q{t}*{sheet.withholding_rate}%")
-    ws.cell(t + 4, 16, "REMAINING"); ws.cell(t + 4, 17, f"=Q{t}-Q{t+3}")
-    for row in ws.iter_rows(min_row=3, max_row=t + 4, min_col=5, max_col=17):
+    ws.cell(t, 10, f"=SUM(J3:J{r})"); ws.cell(t, 12, f"=SUM(L3:L{last})"); ws.cell(t, 14, f"=SUM(N3:N{last})")
+    vat, wht = D(str(sheet.vat_rate)).normalize(), D(str(sheet.withholding_rate)).normalize()
+    ws.cell(t + 1, 13, "NET TOTAL"); ws.cell(t + 1, 14, f"=N{t}+N{t+2}")
+    ws.cell(t + 2, 2, "PROFIT"); ws.cell(t + 2, 3, f"=L{t}-J{t}")
+    ws.cell(t + 2, 13, f"VAT({vat:f}%)"); ws.cell(t + 2, 14, f"={sheet.vat_rate}%*N{t}")
+    ws.cell(t + 3, 2, "SHARED TO DEPARTMENTS"); ws.cell(t + 3, 3, f"=N{t+4}-L{t}")
+    ws.cell(t + 3, 13, f"WITHHOLDINGS({wht:f}%)"); ws.cell(t + 3, 14, f"=N{t}*{sheet.withholding_rate}%")
+    ws.cell(t + 4, 13, "REMAINING"); ws.cell(t + 4, 14, f"=N{t}-N{t+3}")
+    for row in ws.iter_rows(min_row=3, max_row=t + 4, min_col=6, max_col=14):
         for c in row:
             c.number_format = "#,##0.00"
-    for col, w in zip("ABCDEFGHIJKLMNOPQ", [6, 60, 10, 11, 12, 12, 12, 12, 13, 20, 15, 13, 15, 17, 17, 15, 15]):
+    for col, w in zip("ABCDEFGHIJKLMN", [6, 60, 14, 10, 11, 14, 20, 15, 13, 15, 17, 17, 15, 15]):
         ws.column_dimensions[col].width = w
     ws.freeze_panes = "C3"
     buf = io.BytesIO()

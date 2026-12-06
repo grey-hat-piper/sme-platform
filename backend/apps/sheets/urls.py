@@ -13,5 +13,7 @@ from django.urls import path  # noqa: E402
 
 urlpatterns = router.urls + [
     path("dashboard/", views.dashboard),
+    path("market-prices/", views.market_prices),
+    path("market-prices/<int:product_id>/", views.set_market_prices),
     path("directory/items/", views.items_directory),
 ]
