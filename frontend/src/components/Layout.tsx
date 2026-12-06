@@ -13,10 +13,11 @@ const ICON = {
   products: I("M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"),
   suppliers: I("M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"),
   stores: I("M4 9l1-5h14l1 5M4 9v11h16V9M4 9h16M9 20v-6h6v6"),
+  accounts: I("M3 7h18v12H3zM3 7l2-3h14l2 3M16 13h2"),
   history: I("M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2"),
 };
 const NAV: [string, string, ReactNode][] = [
-  ["Dashboard", "/", ICON.dashboard], ["Contracts", "/contracts", ICON.contracts], ["Customers", "/customers", ICON.customers], ["Products", "/products", ICON.products],
+  ["Dashboard", "/", ICON.dashboard], ["Accounts", "/accounts", ICON.accounts], ["Contracts", "/contracts", ICON.contracts], ["Customers", "/customers", ICON.customers], ["Products", "/products", ICON.products],
   ["Suppliers", "/suppliers", ICON.suppliers], ["Market Prices", "/market-prices", ICON.stores], ["Price History", "/items", ICON.history],
 ];
 

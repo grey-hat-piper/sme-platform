@@ -9,6 +9,7 @@ import SupplyContractDetail from "./pages/SupplyContractDetail";
 import { Items } from "./pages/Directory";
 import { Customers, Products, Suppliers } from "./pages/Master";
 import MarketPrices from "./pages/MarketPrices";
+import Accounts from "./pages/Accounts";
 import ComingSoon from "./pages/ComingSoon";
 
 export default function App() {
@@ -19,6 +20,7 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
+        <Route path="accounts" element={<Accounts />} />
         <Route path="contracts" element={<SupplyContracts />} />
         <Route path="contracts/:id" element={<SupplyContractDetail />} />
         <Route path="customers" element={<Customers />} />

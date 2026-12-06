@@ -7,12 +7,16 @@ router.register("master/suppliers", views.SupplierViewSet, basename="master-supp
 router.register("master/products", views.ProductViewSet, basename="master-product")
 router.register("master/stores", views.StoreViewSet, basename="master-store")
 router.register("master/customers", views.CustomerViewSet, basename="master-customer")
+router.register("accounts", views.AccountViewSet, basename="account")
+router.register("transactions", views.TransactionViewSet, basename="transaction")
+router.register("loans", views.LoanViewSet, basename="loan")
 router.register("supply-contracts", views.ContractViewSet, basename="supply-contract")
 router.register("price-sheets", views.SheetViewSet, basename="price-sheet")
 from django.urls import path  # noqa: E402
 
 urlpatterns = router.urls + [
     path("dashboard/", views.dashboard),
+    path("accounts-summary/", views.accounts_summary),
     path("market-prices/", views.market_prices),
     path("market-prices/<int:product_id>/", views.set_market_prices),
     path("directory/items/", views.items_directory),

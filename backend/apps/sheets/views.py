@@ -1,9 +1,11 @@
+from decimal import Decimal as D
 from django.http import HttpResponse
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from . import services
+from . import ledger, services
+from .models import Account, Loan, Transaction
 from .models import Customer, MarketPrice, PriceSheet, Product, SheetItem, Store, Supplier, SupplyContract
 
 M = dict(max_digits=14, decimal_places=2, required=False, allow_null=True)
@@ -214,3 +216,73 @@ def set_market_prices(request, product_id):
         else:
             MarketPrice.objects.update_or_create(product=product, store=store, defaults={"price": services.m(price)})
     return Response({"ok": True})
+
+
+class AccountSerializer(serializers.ModelSerializer):
+    opening_balance = serializers.DecimalField(max_digits=14, decimal_places=2, required=False)
+
+    class Meta:
+        model = Account
+        fields = ["id", "name", "kind", "opening_balance", "notes", "is_active"]
+
+
+class TransactionSerializer(serializers.ModelSerializer):
+    amount = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=D("0.01"))
+    account_name = serializers.CharField(source="account.name", read_only=True)
+
+    class Meta:
+        model = Transaction
+        fields = ["id", "account", "account_name", "date", "direction", "amount", "category", "party", "description", "contract", "loan"]
+
+
+class LoanSerializer(serializers.ModelSerializer):
+    principal = serializers.DecimalField(max_digits=14, decimal_places=2, min_value=D("0.01"))
+    figures = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Loan
+        fields = ["id", "lender", "kind", "principal", "interest_rate", "date_taken", "due_date", "account", "purpose", "notes", "figures"]
+
+    def get_figures(self, o):
+        return {k: str(v) if not isinstance(v, float) else v for k, v in ledger.loan_figures(o).items()}
+
+    def create(self, v):
+        return ledger.create_loan(dict(v))
+
+
+class AccountViewSet(MasterViewSet):
+    queryset = Account.objects.all()
+    serializer_class = AccountSerializer
+
+
+class TransactionViewSet(viewsets.ModelViewSet):
+    serializer_class = TransactionSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        qs = Transaction.objects.select_related("account")
+        p = self.request.query_params
+        for k in ("account", "direction", "loan"):
+            if p.get(k):
+                qs = qs.filter(**{k: p[k]})
+        return qs[:500]
+
+
+class LoanViewSet(viewsets.ModelViewSet):
+    queryset = Loan.objects.all()
+    serializer_class = LoanSerializer
+    pagination_class = None
+
+    @action(detail=True, methods=["post"])
+    def repay(self, request, pk=None):
+        loan = self.get_object()
+        s = TransactionSerializer(data={**request.data, "direction": "out"})
+        s.is_valid(raise_exception=True)
+        d = {k: v for k, v in s.validated_data.items() if k in ("account", "date", "amount", "description")}
+        ledger.repay(loan, d)
+        return Response(LoanSerializer(loan).data, status=201)
+
+
+@api_view(["GET"])
+def accounts_summary(request):
+    return Response(ledger.summary())

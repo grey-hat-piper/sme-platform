@@ -123,3 +123,52 @@ class SheetItem(TimeStamped):
 
     class Meta:
         ordering = ["line_no", "id"]
+
+
+class Account(TimeStamped):
+    """A place the company keeps money: bank account, mobile money wallet, cash box."""
+    KINDS = [("bank", "Bank"), ("momo", "Mobile money"), ("cash", "Cash"), ("other", "Other")]
+    name = models.CharField(max_length=120, unique=True)
+    kind = models.CharField(max_length=10, choices=KINDS, default="bank")
+    opening_balance = models.DecimalField(default=0, **MONEY)
+    notes = models.CharField(max_length=300, blank=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class Loan(TimeStamped):
+    """Money that came in from outside: loans, supplier credit, customer advances, owner capital."""
+    KINDS = [("loan", "Loan"), ("credit", "Supplier credit"), ("advance", "Customer advance"), ("capital", "Owner capital / investment")]
+    lender = models.CharField(max_length=160)
+    kind = models.CharField(max_length=10, choices=KINDS, default="loan")
+    principal = models.DecimalField(**MONEY)
+    interest_rate = models.DecimalField(max_digits=6, decimal_places=2, default=0)  # flat % on the principal
+    date_taken = models.DateField()
+    due_date = models.DateField(null=True, blank=True)
+    account = models.ForeignKey(Account, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")  # where the cash landed
+    purpose = models.CharField(max_length=200, blank=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-date_taken", "-id"]
+
+
+class Transaction(TimeStamped):
+    """One money movement on an account."""
+    account = models.ForeignKey(Account, on_delete=models.PROTECT, related_name="transactions")
+    date = models.DateField()
+    direction = models.CharField(max_length=3, choices=[("in", "Money in"), ("out", "Money out")])
+    amount = models.DecimalField(**MONEY)
+    category = models.CharField(max_length=60, blank=True)
+    party = models.CharField(max_length=160, blank=True)
+    description = models.CharField(max_length=300, blank=True)
+    contract = models.ForeignKey("sheets.SupplyContract", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    loan = models.ForeignKey(Loan, null=True, blank=True, on_delete=models.CASCADE, related_name="transactions")
+
+    class Meta:
+        ordering = ["-date", "-id"]
