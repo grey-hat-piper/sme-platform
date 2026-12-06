@@ -27,6 +27,21 @@ export default function Layout() {
   const [drawer, setDrawer] = useState(false);        // mobile: slide-in menu
   const { pathname } = useLocation();
   useEffect(() => setDrawer(false), [pathname]);
+  // Mobile card mode: label every cell of plain tables with its column header (CSS stacks them at <768px)
+  useEffect(() => {
+    const apply = () => document.querySelectorAll<HTMLTableElement>("table:not([data-grid])").forEach((t) => {
+      const heads = Array.from(t.querySelectorAll("thead th")).map((h) => (h.textContent ?? "").trim());
+      if (!heads.length) return;
+      t.classList.add("cards");
+      t.querySelectorAll("tbody tr").forEach((tr) => { let c = 0; Array.from(tr.children).forEach((td) => {
+        const el = td as HTMLElement; if (!el.hasAttribute("data-label")) el.setAttribute("data-label", heads[c] ?? "");
+        c += el.colSpan || 1; }); });
+    });
+    apply(); let t = 0;
+    const mo = new MutationObserver(() => { window.clearTimeout(t); t = window.setTimeout(() => { mo.disconnect(); apply(); mo.observe(document.body, { childList: true, subtree: true }); }, 50); });
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => { mo.disconnect(); window.clearTimeout(t); };
+  }, []);
   useEffect(() => { try { localStorage.setItem("sme_nav_collapsed", collapsed ? "1" : "0"); } catch { /* ignore */ } }, [collapsed]);
   useEffect(() => { const f = (e: KeyboardEvent) => e.key === "Escape" && setDrawer(false); window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, []);
 

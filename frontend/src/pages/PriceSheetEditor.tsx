@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,7 +15,7 @@ const N = (v: string | null) => (v === null || v === "" ? null : Number(v));
 const mul = (q: string, p: string | null) => (N(p) === null ? null : Number(q) * Number(p));
 type Prod = { id: number; name: string; brand: string; description: string; unit: string };
 type Sup = { id: number; name: string; phone: string };
-const cell = "border px-1.5 py-1 text-sm bg-white w-full";
+const cell = "border border-slate-300 rounded px-1.5 py-1 text-sm bg-white w-full";
 
 export default function PriceSheetEditor({ sheetId, onSaved }: { sheetId?: string; onSaved?: () => void } = {}) {
   const params = useParams();
@@ -68,9 +69,9 @@ export default function PriceSheetEditor({ sheetId, onSaved }: { sheetId?: strin
         <label>Withholding %<input type="number" step="0.001" className={input} value={s.withholding_rate} onChange={(e) => edit({ withholding_rate: e.target.value })} /></label>
       </div>
 
-      <div className="overflow-x-auto bg-white border rounded-lg">
-        <table className="text-sm min-w-[1250px]">
-          <thead className="bg-slate-100 text-left"><tr>
+      <div className="hidden md:block overflow-x-auto bg-white border rounded-lg scroll-hint">
+        <table data-grid className="text-sm min-w-[1250px]">
+          <thead><tr>
             <th className="p-1.5">S/N</th><th>ITEM</th><th>BRAND</th><th>QTY</th><th>UNIT</th>
             <th>AVG MARKET PRICE</th><th>COMPANY BOUGHT FROM</th><th>PHONE</th><th>BUYING UNIT</th><th>BULK BUYING</th><th>BUYING UNIT (DIRECTOR)</th><th>BULK (DIRECTOR)</th><th>SELLING UNIT</th><th>BULK SALE</th><th></th></tr></thead>
           <tbody>{s.items.map((it, i) => (
@@ -103,8 +104,45 @@ export default function PriceSheetEditor({ sheetId, onSaved }: { sheetId?: strin
           </tbody>
         </table>
       </div>
+      <div className="md:hidden space-y-3">
+        {s.items.map((it, i) => { const b = mul(it.quantity, it.buying_price), d = mul(it.quantity, it.director_price), sl = mul(it.quantity, it.selling_price); const a = avgOf(it);
+          const f = (l: string, el: ReactNode) => <label className="block text-[11px] font-bold uppercase tracking-wide text-slate-500">{l}<div className="mt-1 font-normal normal-case text-sm">{el}</div></label>;
+          return (
+          <div key={i} className="bg-white border border-slate-300 border-l-4 border-l-accent rounded-lg overflow-hidden shadow-sm">
+            <div className="flex items-center justify-between bg-slate-100 px-3 py-2"><span className="font-semibold text-navy-900">#{i + 1} {it.brand}</span>
+              <button className="text-red-600 text-sm" onClick={() => edit({ items: s.items.filter((_, k) => k !== i) })}>Remove ✕</button></div>
+            <div className="p-3 space-y-3">
+              {f("Product", <select className={cell} value={it.product ?? ""} onChange={(e) => { const p = products.data?.find((x) => x.id === Number(e.target.value));
+                setItem(i, p ? { product: p.id, brand: p.brand, item: `${p.unit ? p.unit + ": " : ""}${p.description || p.name}`, unit: p.unit || it.unit } : { product: null }); }}>
+                <option value="">Choose a product…</option>{products.data?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>)}
+              {f("Description", <textarea rows={2} className={cell} value={it.item} onChange={(e) => setItem(i, { item: e.target.value })} />)}
+              <div className="grid grid-cols-3 gap-2">
+                {f("Brand", <input className={cell} value={it.brand} onChange={(e) => setItem(i, { brand: e.target.value })} />)}
+                {f("Qty", <input type="number" step="0.001" className={cell} value={it.quantity} onChange={(e) => setItem(i, { quantity: e.target.value })} />)}
+                {f("Unit", <input className={cell} value={it.unit} onChange={(e) => setItem(i, { unit: e.target.value })} />)}
+              </div>
+              <div className="flex justify-between text-sm border-t border-dashed pt-2"><span className="text-xs font-bold uppercase text-slate-500">Avg market price</span><b>{a === null ? "-" : ghs(a)}</b></div>
+              {f("Bought from", <select className={cell} value={it.supplier_ref ?? ""} onChange={(e) => { const p = suppliers.data?.find((x) => x.id === Number(e.target.value));
+                setItem(i, p ? { supplier_ref: p.id, supplier: p.name, phone: p.phone } : { supplier_ref: null, supplier: "", phone: "" }); }}>
+                <option value="">Choose supplier…</option>{suppliers.data?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>)}
+              {it.phone && <div className="text-xs text-slate-500">☎ {it.phone}</div>}
+              <div className="grid grid-cols-2 gap-2 border-t border-dashed pt-3">
+                {f("Buying unit", <input type="number" step="0.01" className={cell} value={it.buying_price ?? ""} onChange={(e) => setItem(i, { buying_price: e.target.value || null })} />)}
+                {f("Bulk buying", <input type="number" step="0.01" className={cell} placeholder={b?.toFixed(2) ?? ""} value={it.bulk_buying_override ?? ""} onChange={(e) => setItem(i, { bulk_buying_override: e.target.value || null })} />)}
+                {f("Director unit", <input type="number" step="0.01" className={cell} value={it.director_price ?? ""} onChange={(e) => setItem(i, { director_price: e.target.value || null })} />)}
+                {f("Selling unit", <input type="number" step="0.01" className={cell} value={it.selling_price ?? ""} onChange={(e) => setItem(i, { selling_price: e.target.value || null })} />)}
+              </div>
+              <div className="grid grid-cols-3 text-center text-xs bg-slate-50 rounded border divide-x">
+                <div className="p-2"><div className="text-slate-500 font-bold uppercase">Buying</div><b className="text-sm">{bulk(it) === null ? "-" : ghs(bulk(it)!)}</b></div>
+                <div className="p-2"><div className="text-slate-500 font-bold uppercase">Director</div><b className="text-sm">{d === null ? "-" : ghs(d)}</b></div>
+                <div className="p-2"><div className="text-slate-500 font-bold uppercase">Sale</div><b className="text-sm">{sl === null ? "-" : ghs(sl)}</b></div>
+              </div>
+            </div></div>); })}
+        <label className="block bg-white border rounded-lg p-3 text-[11px] font-bold uppercase tracking-wide text-slate-500">Transport &amp; ancilliary
+          <input type="number" step="0.01" className={cell + " mt-1 text-sm font-normal"} value={s.transport} onChange={(e) => edit({ transport: e.target.value })} /></label>
+      </div>
       <div className="flex gap-2">
-        <button className="border rounded px-3 py-1.5 text-sm" onClick={() => edit({ items: [...s.items, blank()] })}>+ Add item</button>
+        <button className="border rounded px-3 py-2 text-sm bg-white" onClick={() => edit({ items: [...s.items, blank()] })}>+ Add item</button>
       </div>
 
       <div className="grid gap-6 sm:grid-cols-2 bg-white border rounded-lg p-4 text-sm">
