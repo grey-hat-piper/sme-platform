@@ -75,37 +75,37 @@ export default function PriceSheetEditor({ sheetId, onSaved }: { sheetId?: strin
 
       <div className="flex items-center gap-3"><SearchBox value={fq} onChange={setFq} placeholder="Find an item, brand or supplier" />{fq.trim() && <span className="text-xs text-slate-500">{s.items.filter((i) => !hide(i)).length} of {s.items.length} items</span>}</div>
       <div className="hidden lg:block overflow-x-auto bg-white border rounded-lg scroll-hint">
-        <table data-grid className="text-sm min-w-[1250px]">
+        <table data-grid className="text-sm min-w-[1500px]">
           <thead><tr>
             <th className="p-1.5">S/N</th><th>ITEM</th><th>BRAND</th><th>QTY</th><th>UNIT</th>
             <th>AVG MARKET PRICE</th><th>COMPANY BOUGHT FROM</th><th>PHONE</th><th>BUYING UNIT</th><th>BULK BUYING</th><th>BUYING UNIT (DIRECTOR)</th><th>BULK (DIRECTOR)</th><th>SELLING UNIT</th><th>BULK SALE</th><th></th></tr></thead>
           <tbody>{s.items.map((it, i) => (
             <tr key={i} className={`align-top ${hide(it) ? "hidden" : ""}`}>
               <td className="p-1.5">{i + 1}</td>
-              <td className="min-w-72">
+              <td className="min-w-80">
                 <select className={cell + " mb-1"} value={it.product ?? ""} onChange={(e) => { const p = products.data?.find((x) => x.id === Number(e.target.value));
                   setItem(i, p ? { product: p.id, brand: p.brand, item: `${p.unit ? p.unit + ": " : ""}${p.description || p.name}`, unit: p.unit || it.unit } : { product: null }); }}>
                   <option value="">Choose a product…</option>{products.data?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-                <textarea rows={2} className={cell} value={it.item} onChange={(e) => setItem(i, { item: e.target.value })} /></td>
-              <td className="w-28"><input className={cell} value={it.brand} onChange={(e) => setItem(i, { brand: e.target.value })} /></td>
-              <td className="w-16"><input type="number" step="0.001" className={cell} value={it.quantity} onChange={(e) => setItem(i, { quantity: e.target.value })} /></td>
-              <td className="w-24"><input className={cell} value={it.unit} onChange={(e) => setItem(i, { unit: e.target.value })} /></td>
-              <td className="px-2 whitespace-nowrap" title="Average of the supplier prices on the Market Prices tab">{avgOf(it) === null ? "-" : ghs(avgOf(it)!)}{range(it) && <div className="text-[10px] text-slate-500">{range(it)}</div>}</td>
-              <td className="w-40"><select className={cell} value={it.supplier_ref ?? ""} onChange={(e) => { const p = suppliers.data?.find((x) => x.id === Number(e.target.value));
+                <textarea rows={Math.min(6, Math.max(2, Math.ceil(it.item.length / 40)))} className={cell} value={it.item} onChange={(e) => setItem(i, { item: e.target.value })} /></td>
+              <td className="min-w-32"><input className={cell} value={it.brand} onChange={(e) => setItem(i, { brand: e.target.value })} /></td>
+              <td className="min-w-20"><input type="number" step="0.001" className={cell} value={it.quantity} onChange={(e) => setItem(i, { quantity: e.target.value })} /></td>
+              <td className="min-w-24"><input className={cell} value={it.unit} onChange={(e) => setItem(i, { unit: e.target.value })} /></td>
+              <td className="px-2 min-w-28 whitespace-nowrap" title="Average of the supplier prices on the Market Prices tab">{avgOf(it) === null ? "-" : ghs(avgOf(it)!)}{range(it) && <div className="text-[10px] text-slate-500">{range(it)}</div>}</td>
+              <td className="min-w-48"><select className={cell} value={it.supplier_ref ?? ""} onChange={(e) => { const p = suppliers.data?.find((x) => x.id === Number(e.target.value));
                 setItem(i, p ? { supplier_ref: p.id, supplier: p.name, phone: p.phone } : { supplier_ref: null, supplier: "", phone: "" }); }}>
                 <option value="">Choose supplier…</option>{suppliers.data?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></td>
-              <td className="w-32 px-2">{it.phone}</td>
-              <td className="w-28"><input type="number" step="0.01" className={cell} value={it.buying_price ?? ""} onChange={(e) => setItem(i, { buying_price: e.target.value || null })} /></td>
-              <td className="w-28"><input type="number" step="0.01" className={cell} title="Calculated as qty × unit price. Type a value to override (e.g. net of transport); clear to go back."
+              <td className="min-w-36 px-2 whitespace-nowrap">{it.phone}</td>
+              <td className="min-w-32"><input type="number" step="0.01" className={cell} value={it.buying_price ?? ""} onChange={(e) => setItem(i, { buying_price: e.target.value || null })} /></td>
+              <td className="min-w-32"><input type="number" step="0.01" className={cell} title="Calculated as qty × unit price. Type a value to override (e.g. net of transport); clear to go back."
                 placeholder={mul(it.quantity, it.buying_price)?.toFixed(2) ?? ""} value={it.bulk_buying_override ?? ""} onChange={(e) => setItem(i, { bulk_buying_override: e.target.value || null })} /></td>
-              <td className="w-28"><input type="number" step="0.01" className={cell} value={it.director_price ?? ""} onChange={(e) => setItem(i, { director_price: e.target.value || null })} /></td>
-              <td className="px-2 whitespace-nowrap">{mul(it.quantity, it.director_price) === null ? "" : ghs(mul(it.quantity, it.director_price)!)}</td>
-              <td className="w-28"><input type="number" step="0.01" className={cell} value={it.selling_price ?? ""} onChange={(e) => setItem(i, { selling_price: e.target.value || null })} /></td>
-              <td className="px-2 whitespace-nowrap">{mul(it.quantity, it.selling_price) === null ? "" : ghs(mul(it.quantity, it.selling_price)!)}</td>
+              <td className="min-w-32"><input type="number" step="0.01" className={cell} value={it.director_price ?? ""} onChange={(e) => setItem(i, { director_price: e.target.value || null })} /></td>
+              <td className="px-2 min-w-28 whitespace-nowrap">{mul(it.quantity, it.director_price) === null ? "" : ghs(mul(it.quantity, it.director_price)!)}</td>
+              <td className="min-w-32"><input type="number" step="0.01" className={cell} value={it.selling_price ?? ""} onChange={(e) => setItem(i, { selling_price: e.target.value || null })} /></td>
+              <td className="px-2 min-w-28 whitespace-nowrap">{mul(it.quantity, it.selling_price) === null ? "" : ghs(mul(it.quantity, it.selling_price)!)}</td>
               <td><button className="text-red-600 px-2" title="Remove row" onClick={() => edit({ items: s.items.filter((_, k) => k !== i) })}>✕</button></td>
             </tr>))}
             <tr className="border-t"><td /><td className="p-1.5 font-medium">TRANSPORT &amp; ANCILLIARY</td><td colSpan={7} />
-              <td className="w-28"><input type="number" step="0.01" className={cell} value={s.transport} onChange={(e) => edit({ transport: e.target.value })} /></td><td colSpan={5} /></tr>
+              <td className="min-w-32"><input type="number" step="0.01" className={cell} value={s.transport} onChange={(e) => edit({ transport: e.target.value })} /></td><td colSpan={5} /></tr>
           </tbody>
         </table>
       </div>

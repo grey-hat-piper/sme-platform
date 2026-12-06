@@ -59,3 +59,8 @@ img, svg, video { max-width: 100%; }
   table.cards tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
   table.cards tbody tr { margin: 0; }
 }
+
+/* Price-sheet grid: roomy editable cells, no spinner arrows eating the digits */
+table[data-grid] input[type=number] { appearance: textfield; -moz-appearance: textfield; }
+table[data-grid] input[type=number]::-webkit-inner-spin-button, table[data-grid] input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+table[data-grid] textarea { resize: vertical; }
