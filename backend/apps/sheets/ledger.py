@@ -42,7 +42,7 @@ def contract_position(c) -> dict:
     from .services import totals
     sheet = getattr(c, "sheet", None)
     t = totals(sheet) if sheet else None
-    expected = D(t["net_total"]) - D(t["withholding"]) if t else D("0")
+    expected = D(t["expected_payment"]) if t else D("0")
     paid = _sum(Transaction.objects.filter(contract=c, direction="in"))
     return dict(expected=str(m(expected)), paid=str(m(paid)), balance=str(m(expected - paid)))
 

@@ -61,6 +61,7 @@ def totals(sheet: PriceSheet) -> dict:
             "profit": str(director - buy),                      # TOTAL(Director) - TOTAL(buying)
             "vat": str(vat), "net_total": str(sale + vat),      # NET TOTAL = sale + VAT
             "withholding": str(wht), "remaining": str(remaining),
+            "expected_payment": str(sale + vat - wht),  # what the customer actually pays: sale + VAT - withholding
             "shared_to_departments": str(remaining - director)}  # REMAINING - Director total
 
 

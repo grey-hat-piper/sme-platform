@@ -28,7 +28,7 @@ export default function SupplyContractDetail() {
   const edit = (p: Partial<SC>) => { setC({ ...c, ...p }); setDirty(true); };
   const t = c.summary.totals;
   const kpi: [string, string][] = t ? [["Total cost (buying + transport)", t.total_buying], ["Total to Director", t.total_director], ["Total sale", t.total_sale], ["Profit", t.profit],
-    ["Withholding", t.withholding], ["Shared to departments", t.shared_to_departments]] : [];
+    ["Withholding", t.withholding], ["Expected payment (sale + VAT − withholding)", t.expected_payment], ["Shared to departments", t.shared_to_departments]] : [];
   const dateField = (k: "purchased_date" | "delivered_date" | "paid_date") => c[k];
 
   return (

@@ -154,7 +154,7 @@ export default function PriceSheetEditor({ sheetId, onSaved }: { sheetId?: strin
       <div className="grid gap-6 sm:grid-cols-2 bg-white border rounded-lg p-4 text-sm">
         <div className="space-y-1">{row("TOTAL buying (incl. transport)", buy)}{row("TOTAL (to Director)", dir)}{row("TOTAL sale", sale)}
           {row("PROFIT (Director total − buying)", dir - buy, true)}{row("SHARED TO DEPARTMENTS (remaining − Director total)", remaining - dir, true)}</div>
-        <div className="space-y-1">{row(`VAT (${s.vat_rate}%)`, vat)}{row("NET TOTAL (sale + VAT)", sale + vat, true)}{row(`WITHHOLDINGS (${s.withholding_rate}%)`, wht)}{row("REMAINING (sale − withholding)", remaining)}</div>
+        <div className="space-y-1">{row(`VAT (${s.vat_rate}%)`, vat)}{row("NET TOTAL (sale + VAT)", sale + vat, true)}{row(`WITHHOLDINGS (${s.withholding_rate}%)`, wht)}{row("REMAINING (sale − withholding)", remaining)}{row("EXPECTED PAYMENT (sale + VAT − withholding)", sale + vat - wht, true)}</div>
       </div>
       <label className="block text-sm">Notes<textarea rows={2} className={input} value={s.notes} onChange={(e) => edit({ notes: e.target.value })} /></label>
       {!embedded && <button className="text-sm text-red-600" onClick={() => window.confirm("Delete this price sheet?") && del.mutate()}>Delete this sheet</button>}

@@ -17,6 +17,7 @@ class Sheets(TestCase):
         self.assertEqual((t["total_buying"], t["total_director"], t["total_sale"]), ("19000.00", "27370.00", "35700.00"))
         self.assertEqual(t["profit"], "8370.00")
         self.assertEqual((t["vat"], t["net_total"], t["withholding"], t["remaining"]), ("7140.00", "42840.00", "1071.00", "34629.00"))
+        self.assertEqual(t["expected_payment"], "41769.00")  # sale + VAT - withholding
         self.assertEqual(t["shared_to_departments"], "7259.00")
 
     def test_average_comes_from_market_prices(self):
