@@ -22,7 +22,7 @@ export default function ContractPayments({ id }: { id: number }) {
       {d && <div className="grid grid-cols-3 gap-2 text-center mb-4">
         {([["Expected", d.expected, ""], ["Received", d.paid, "text-emerald-700"], ["Balance", d.balance, bal > 0 ? "text-red-700" : "text-emerald-700"]] as const).map(([l, v, c]) =>
           <div key={l} className="border rounded-lg p-2 bg-slate-50"><div className="text-[10px] font-bold uppercase text-slate-500">{l}</div><div className={`font-semibold ${c}`}>{ghs(v)}</div></div>)}
-        <p className="col-span-3 text-xs text-slate-500 text-left">Expected = total sale − withholding. Fully paid contracts are marked “paid” automatically.</p></div>}
+        <p className="col-span-3 text-xs text-slate-500 text-left">Expected = sale + VAT − withholding. Fully paid contracts are marked “paid” automatically.</p></div>}
       {!d?.payments.length ? <Empty>No payments recorded yet.</Empty> : <div className="overflow-x-auto"><table className="text-sm">
         <thead><tr><th>Date</th><th>Into account</th><th>Note</th><th className="num">Amount</th></tr></thead>
         <tbody>{d.payments.map((p) => <tr key={p.id}><td>{p.date}</td><td>{p.account_name}</td><td>{p.description}</td><td className="num text-emerald-700">{ghs(p.amount)}</td></tr>)}</tbody></table></div>}

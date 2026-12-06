@@ -36,10 +36,10 @@ class Ledger(TestCase):
         c = sv.create_contract(dict(title="T"))
         sv.save_sheet(dict(title="T", items=[dict(item="X", quantity=D("1"), selling_price=D("1000"), buying_price=D("500"), director_price=D("700"))]), c.sheet)
         c.refresh_from_db()
-        self.assertEqual(ledger.contract_position(c)["expected"], "970.00")  # 1000 less 3% withholding
+        self.assertEqual(ledger.contract_position(c)["expected"], "1170.00")  # 1000 + 20% VAT - 3% withholding
         ledger.record_contract_payment(c, dict(account=self.acc, date=date.today(), amount=D("500")))
-        self.assertEqual(ledger.contract_position(c)["balance"], "470.00")
+        self.assertEqual(ledger.contract_position(c)["balance"], "670.00")
         self.assertEqual(ledger.summary()["kpis"]["cash"], "1500.00")
-        ledger.record_contract_payment(c, dict(account=self.acc, date=date.today(), amount=D("470")))
+        ledger.record_contract_payment(c, dict(account=self.acc, date=date.today(), amount=D("670")))
         c.refresh_from_db()
         self.assertEqual(c.status, "paid")
