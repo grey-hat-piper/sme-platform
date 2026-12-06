@@ -54,9 +54,10 @@ export default function Layout() {
       {drawer && <div className="fixed inset-0 bg-black/40 z-30 md:hidden" onClick={() => setDrawer(false)} />}
       <aside className={`fixed inset-y-0 left-0 z-40 flex flex-col bg-navy-900 text-slate-200 transition-all duration-200 md:sticky md:top-0 md:h-dvh md:translate-x-0
         ${drawer ? "translate-x-0" : "-translate-x-full"} w-64 ${collapsed ? "md:w-16" : "md:w-60"}`}>
-        <div className="flex items-center gap-3 px-4 h-14 shrink-0 border-b border-white/10" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-          <img src="/truck-on-dark.png" alt="s.m.e" className={collapsed ? "md:w-9 w-20" : "w-20"} />
-          <div className={`leading-tight ${collapsed ? "md:hidden" : ""}`}><div className="text-white font-semibold text-xs">Strategic Merchants</div><div className="text-[10px] text-slate-400">Enterprise</div></div>
+        <div className={`shrink-0 border-b border-white/10 px-4 pb-3 ${collapsed ? "md:px-2 md:flex md:justify-center" : ""}`} style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}>
+          <img src="/truck-on-dark.png" alt="s.m.e" width={539} height={288} className={`block h-auto w-36 max-w-full ${collapsed ? "md:hidden" : ""}`} />
+          {collapsed && <img src="/icon-192.png" alt="s.m.e" className="hidden md:block w-10 h-10 rounded" />}
+          <div className={`mt-2 leading-tight ${collapsed ? "md:hidden" : ""}`}><div className="text-white font-semibold text-xs">Strategic Merchants Enterprise</div></div>
         </div>
         <nav className="flex-1 overflow-y-auto p-2 space-y-1">
           {NAV.map(([label, to, icon]) => (
