@@ -10,6 +10,8 @@ import { Items } from "./pages/Directory";
 import { Customers, Products, Suppliers } from "./pages/Master";
 import MarketPrices from "./pages/MarketPrices";
 import Accounts from "./pages/Accounts";
+import ComingSoon from "./pages/ComingSoon";
+import { FEATURES } from "./components/features";
 
 export default function App() {
   const [signedIn, setSignedIn] = useState(!!getToken());
@@ -19,7 +21,7 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
-        <Route path="accounts" element={<Accounts />} />
+        <Route path="accounts" element={FEATURES.accounts ? <Accounts /> : <ComingSoon title="Accounts" text="Track company accounts, loans and other outside sources of cash. This is on its way." />} />
         <Route path="contracts" element={<SupplyContracts />} />
         <Route path="contracts/:id" element={<SupplyContractDetail />} />
         <Route path="customers" element={<Customers />} />

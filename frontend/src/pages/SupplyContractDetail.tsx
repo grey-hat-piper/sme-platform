@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ghs } from "../lib/api";
 import { Field, Panel, btn, input } from "./../components/ui";
 import ContractPayments from "./ContractPayments";
+import { FEATURES } from "../components/features";
 import PriceSheetEditor from "./PriceSheetEditor";
 import { SC, STAGES, STAGE_STYLE, overdue } from "./SupplyContracts";
 
@@ -59,7 +60,7 @@ export default function SupplyContractDetail() {
               {i > 0 && <input type="date" className={input + " mt-2"} value={dateField(`${s}_date` as "paid_date") ?? ""} onChange={(e) => edit({ [`${s}_date`]: e.target.value } as Partial<SC>)} />}
             </div>); })}</div></div>
       </Panel>
-      <ContractPayments id={c.id} />
+      {FEATURES.accounts && <ContractPayments id={c.id} />}
 
       {t && <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">{kpi.map(([l, v]) => <div key={l} className="bg-white border rounded-lg p-3"><p className="text-xs text-slate-500">{l}</p><p className="font-semibold text-navy-900">{ghs(v)}</p></div>)}</div>}
 

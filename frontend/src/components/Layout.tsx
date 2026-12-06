@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { setToken } from "../lib/api";
+import { FEATURES } from "./features";
 import { BRAND } from "./brand";
 
 const I = (d: string) => (
@@ -63,7 +64,7 @@ export default function Layout() {
           {NAV.map(([label, to, icon]) => (
             <NavLink key={to} to={to} end={to === "/"} title={label}
               className={({ isActive }) => `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm ${collapsed ? "md:justify-center md:px-0" : ""} ${isActive ? "bg-navy-700 text-white shadow-[inset_3px_0_0_#f4811f]" : "hover:bg-navy-800"}`}>
-              {icon}<span className={collapsed ? "md:hidden" : ""}>{label}</span>
+              {icon}<span className={collapsed ? "md:hidden" : ""}>{label}</span>{label === "Accounts" && !FEATURES.accounts && <span className={`ml-auto text-[9px] font-bold uppercase tracking-wide bg-white/10 text-slate-300 rounded px-1.5 py-0.5 ${collapsed ? "md:hidden" : ""}`}>Soon</span>}
             </NavLink>
           ))}
         </nav>
