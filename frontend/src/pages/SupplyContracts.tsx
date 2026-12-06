@@ -46,7 +46,7 @@ export default function SupplyContracts() {
         <button className={btn} onClick={() => setOpen(!open)}>{open ? "Close" : "New contract"}</button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {cards.map(([l, v, s]) => <div key={l} className="bg-white border rounded-lg p-4"><p className="text-xs text-slate-500">{l}</p><p className="text-xl font-semibold text-navy-900">{v}</p><p className="text-xs text-slate-500">{s}</p></div>)}
+        {cards.map(([l, v, s]) => <div key={l} className="bg-white border rounded-lg p-4"><p className="text-xs text-slate-500">{l}</p><p className="text-lg sm:text-xl font-semibold text-navy-900 break-words">{v}</p><p className="text-xs text-slate-500">{s}</p></div>)}
       </div>
       {open && (
         <Panel title="New supplies contract">

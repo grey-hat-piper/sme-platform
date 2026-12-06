@@ -43,3 +43,11 @@ table[data-grid] tbody tr:nth-child(even) > td:first-child { background: #f8fafb
   table.cards td[data-label=""] { justify-content: flex-end; }
   .overflow-x-auto:has(> table.cards) { overflow: visible; border: 0; background: transparent; }
 }
+
+/* ---------- Mobile fit: nothing may be wider than the screen ---------- */
+@layer base {
+  /* A bare `grid` has an auto-sized column that grows to its widest child; cap it at the container (grid-cols-* still wins). */
+  .grid { grid-template-columns: minmax(0, 1fr); }
+}
+body { overflow-x: clip; }
+img, svg, video { max-width: 100%; }

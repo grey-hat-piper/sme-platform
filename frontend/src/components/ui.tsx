@@ -17,8 +17,8 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 
 export function Panel({ title, children, right }: { title: string; children: ReactNode; right?: ReactNode }) {
   return (
-    <section className="bg-white rounded-lg border p-4">
-      <div className="flex justify-between items-center mb-3">
+    <section className="bg-white rounded-lg border p-3 sm:p-4 min-w-0">
+      <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
         <h2 className="font-semibold text-navy-900">{title}</h2>{right}
       </div>
       {children}

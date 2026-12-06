@@ -27,8 +27,8 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-navy-900">Sales dashboard</h1>
-        <div className="flex gap-1 bg-white border rounded-lg p-1">{RANGES.map(([k, l]) => (
+        <h1 className="text-xl sm:text-2xl font-semibold text-navy-900">Sales dashboard</h1>
+        <div className="flex flex-wrap gap-1 bg-white border rounded-lg p-1">{RANGES.map(([k, l]) => (
           <button key={k} onClick={() => setRange(k)} className={`px-3 py-1.5 rounded text-sm ${range === k ? "bg-navy-700 text-white" : "text-slate-600"}`}>{l}</button>))}</div>
       </div>
       {q.isLoading && <p className="text-sm text-slate-500">Loading…</p>}
@@ -39,7 +39,7 @@ export default function Dashboard() {
           ["Total cost", ghs(d.kpis.cost), "buying + transport"],
           ["Profit", ghs(d.kpis.profit), d.kpis.margin_pct ? `${d.kpis.margin_pct}% of sales` : ""],
           ["Still to collect", ghs(d.kpis.outstanding), `${ghs(d.kpis.paid)} already paid`],
-        ].map(([l, v, s]) => <div key={l} className="bg-white border rounded-lg p-4"><p className="text-xs text-slate-500">{l}</p><p className="text-xl font-semibold text-navy-900 mt-0.5">{v}</p><p className="text-xs text-slate-500 mt-0.5">{s}</p></div>)}</div>
+        ].map(([l, v, s]) => <div key={l} className="bg-white border rounded-lg p-4"><p className="text-xs text-slate-500">{l}</p><p className="text-lg sm:text-xl font-semibold text-navy-900 mt-0.5 break-words">{v}</p><p className="text-xs text-slate-500 mt-0.5">{s}</p></div>)}</div>
 
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2"><Panel title="Sales, cost and profit by month">
