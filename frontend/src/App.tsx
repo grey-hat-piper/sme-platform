@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { getToken } from "./lib/api";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
@@ -10,7 +10,6 @@ import { Items } from "./pages/Directory";
 import { Customers, Products, Suppliers } from "./pages/Master";
 import MarketPrices from "./pages/MarketPrices";
 import Accounts from "./pages/Accounts";
-import ComingSoon from "./pages/ComingSoon";
 
 export default function App() {
   const [signedIn, setSignedIn] = useState(!!getToken());
@@ -28,7 +27,7 @@ export default function App() {
         <Route path="suppliers" element={<Suppliers />} />
         <Route path="market-prices" element={<MarketPrices />} />
         <Route path="items" element={<Items />} />
-        <Route path="*" element={<ComingSoon />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
   );

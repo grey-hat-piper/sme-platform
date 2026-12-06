@@ -1,5 +1,5 @@
 """Price sheet = one contract's working sheet, same structure as the owner's Excel:
-market prices from up to 4 stores, supplier, buying / Director / selling prices, totals, profit, VAT, withholding."""
+market average (from the Market Prices tab), supplier, buying / Director / selling prices, totals, profit, VAT, withholding."""
 from django.db import models
 
 from apps.core.models import TimeStamped
@@ -7,7 +7,7 @@ from apps.core.models import TimeStamped
 MONEY = dict(max_digits=14, decimal_places=2)
 
 
-def default_stores():
+def default_stores():  # kept only because migration 0001 references it
     return ["STORE 1", "STORE 2", "STORE 3", "STORE 4"]
 
 
@@ -67,8 +67,6 @@ class SupplyContract(TimeStamped):
     contract_date = models.DateField(null=True, blank=True)
     delivery_date = models.DateField(null=True, blank=True)  # deadline / expected delivery
     delivery_location = models.CharField(max_length=200, blank=True)
-    status = models.CharField(max_length=12, default="quoting",
-                              choices=[("quoting", "Quoting"), ("purchased", "Purchased"), ("delivered", "Delivered"), ("paid", "Paid")])
     purchased_date = models.DateField(null=True, blank=True)
     delivered_date = models.DateField(null=True, blank=True)
     paid_date = models.DateField(null=True, blank=True)
@@ -83,7 +81,6 @@ class PriceSheet(TimeStamped):
     title = models.CharField(max_length=200, default="ONLINE MARKET PRICES OF COMPUTERS TO SUPPLY")
     customer = models.CharField(max_length=200, blank=True)
     date = models.DateField(null=True, blank=True)
-    store_labels = models.JSONField(default=default_stores)
     transport = models.DecimalField(default=0, **MONEY)  # "TRANSPORT & ANCILLIARY", added to buying total
     vat_rate = models.DecimalField(max_digits=6, decimal_places=3, default=20)
     withholding_rate = models.DecimalField(max_digits=6, decimal_places=3, default=3)
@@ -104,7 +101,6 @@ class SheetItem(TimeStamped):
     brand = models.CharField(max_length=120, blank=True)
     quantity = models.DecimalField(max_digits=12, decimal_places=3, default=1)
     unit = models.CharField(max_length=40, blank=True)
-    store_prices = models.JSONField(default=list)  # list of numbers/null, one per store label
     supplier = models.CharField(max_length=160, blank=True)
     phone = models.CharField(max_length=60, blank=True)
     buying_price = models.DecimalField(null=True, blank=True, **MONEY)

@@ -5,12 +5,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, download, ghs } from "../lib/api";
 import { SearchBox, btn, has, input } from "../components/ui";
 
-type Item = { brand: string; product: number | null; supplier_ref: number | null; item: string; quantity: string; unit: string; store_prices: (string | null)[]; supplier: string; phone: string;
+type Item = { brand: string; product: number | null; supplier_ref: number | null; item: string; quantity: string; unit: string; supplier: string; phone: string;
   buying_price: string | null; bulk_buying_override: string | null; director_price: string | null; selling_price: string | null };
-type Sheet = { id: number; title: string; customer: string; date: string | null; store_labels: string[]; transport: string; vat_rate: string; withholding_rate: string;
-  status: string; notes: string; items: Item[]; totals: Record<string, string> };
+type Sheet = { id: number; title: string; customer: string; date: string | null; transport: string; vat_rate: string; withholding_rate: string;
+  notes: string; items: Item[]; totals: Record<string, string> };
 
-const blank = (): Item => ({ brand: "", product: null, supplier_ref: null, item: "", quantity: "1", unit: "", store_prices: [], supplier: "", phone: "", buying_price: null, bulk_buying_override: null, director_price: null, selling_price: null });
+const blank = (): Item => ({ brand: "", product: null, supplier_ref: null, item: "", quantity: "1", unit: "", supplier: "", phone: "", buying_price: null, bulk_buying_override: null, director_price: null, selling_price: null });
 const N = (v: string | null) => (v === null || v === "" ? null : Number(v));
 const mul = (q: string, p: string | null) => (N(p) === null ? null : Number(q) * Number(p));
 type Prod = { id: number; name: string; brand: string; description: string; unit: string };

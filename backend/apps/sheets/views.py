@@ -1,7 +1,7 @@
 from decimal import Decimal as D
 from django.http import HttpResponse
 from rest_framework import serializers, viewsets
-from rest_framework.decorators import action
+from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
 
 from . import ledger, services
@@ -16,14 +16,13 @@ class ItemSerializer(serializers.ModelSerializer):
     director_price = serializers.DecimalField(**M)
     selling_price = serializers.DecimalField(**M)
     bulk_buying_override = serializers.DecimalField(**M)
-    store_prices = serializers.ListField(child=serializers.CharField(allow_null=True, allow_blank=True), required=False)
 
     product = serializers.PrimaryKeyRelatedField(queryset=Product.objects.all(), required=False, allow_null=True)
     supplier_ref = serializers.PrimaryKeyRelatedField(queryset=Supplier.objects.all(), required=False, allow_null=True)
 
     class Meta:
         model = SheetItem
-        fields = ["product", "supplier_ref", "item", "brand", "quantity", "unit", "store_prices", "supplier", "phone", "buying_price", "bulk_buying_override", "director_price", "selling_price"]
+        fields = ["product", "supplier_ref", "item", "brand", "quantity", "unit", "supplier", "phone", "buying_price", "bulk_buying_override", "director_price", "selling_price"]
 
 
 class SupplierSerializer(serializers.ModelSerializer):
@@ -60,7 +59,7 @@ class ContractSerializer(serializers.ModelSerializer):
 
 
 class MasterViewSet(viewsets.ModelViewSet):
-    pagination_class = None  # small reference lists: return everything
+    """Plain add/edit/delete reference list."""
 
 
 class SupplierViewSet(MasterViewSet):
@@ -101,7 +100,7 @@ class SheetSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PriceSheet
-        fields = ["id", "title", "customer", "date", "store_labels", "transport", "vat_rate", "withholding_rate", "status", "notes",
+        fields = ["id", "title", "customer", "date", "transport", "vat_rate", "withholding_rate", "notes",
                   "items", "computed_items", "totals", "updated_at"]
 
     def get_computed_items(self, o):
@@ -129,30 +128,13 @@ class SheetViewSet(viewsets.ModelViewSet):
     def duplicate(self, request, pk=None):
         s = self.get_object()
         data = SheetSerializer(s).data
-        d = {k: data[k] for k in ["title", "customer", "store_labels", "transport", "vat_rate", "withholding_rate", "notes"]}
+        d = {k: data[k] for k in ["title", "customer", "transport", "vat_rate", "withholding_rate", "notes"]}
         d["title"] += " (copy)"
         d["items"] = [dict(x) for x in data["items"]]
         return Response(SheetSerializer(services.save_sheet(d)).data, status=201)
 
 
 # ---- directory views: everything below is derived from the sheets, nothing extra to enter ----
-from rest_framework.decorators import api_view  # noqa: E402
-
-
-@api_view(["GET"])
-def suppliers_directory(request):
-    out = {}
-    for i in SheetItem.objects.select_related("sheet").exclude(supplier="").order_by("sheet__updated_at"):
-        d = out.setdefault(i.supplier.strip().upper(), dict(name=i.supplier.strip(), phone="", sheets=set(), items=0, total_bought=services.D("0"), last_used=None))
-        d["phone"] = i.phone or d["phone"]
-        d["sheets"].add(i.sheet_id)
-        d["items"] += 1
-        b = services.bulk_buying(i)
-        d["total_bought"] += b or services.D("0")
-        d["last_used"] = str(i.sheet.updated_at.date())
-    rows = [dict(d, sheets=len(d["sheets"]), total_bought=str(d["total_bought"])) for d in out.values()]
-    return Response(sorted(rows, key=lambda r: r["name"]))
-
 
 @api_view(["GET"])
 def items_directory(request):
@@ -164,7 +146,7 @@ def items_directory(request):
             continue
         d = out.setdefault(key, dict(item=i.item, unit=i.unit, history=[]))
         row = services.item_row(i, avgs)
-        d["history"].append(dict(sheet=i.sheet.title, sheet_id=i.sheet_id, date=str(i.sheet.updated_at.date()), quantity=str(i.quantity), supplier=i.supplier,
+        d["history"].append(dict(sheet=i.sheet.title, sheet_id=i.sheet_id, contract_id=i.sheet.contract_id, date=str(i.sheet.updated_at.date()), quantity=str(i.quantity), supplier=i.supplier,
                                  avg_market_price=row["avg_price"], buying_price=str(i.buying_price) if i.buying_price is not None else None,
                                  director_price=str(i.director_price) if i.director_price is not None else None,
                                  selling_price=str(i.selling_price) if i.selling_price is not None else None))
@@ -257,7 +239,6 @@ class AccountViewSet(MasterViewSet):
 
 class TransactionViewSet(viewsets.ModelViewSet):
     serializer_class = TransactionSerializer
-    pagination_class = None
 
     def get_queryset(self):
         qs = Transaction.objects.select_related("account")
@@ -271,7 +252,6 @@ class TransactionViewSet(viewsets.ModelViewSet):
 class LoanViewSet(viewsets.ModelViewSet):
     queryset = Loan.objects.all()
     serializer_class = LoanSerializer
-    pagination_class = None
 
     @action(detail=True, methods=["post"])
     def repay(self, request, pk=None):

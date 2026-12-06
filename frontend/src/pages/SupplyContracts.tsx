@@ -17,7 +17,7 @@ export const overdue = (c: SC) => !!c.delivery_date && c.delivery_date < today()
 
 export default function SupplyContracts() {
   const nav = useNavigate();
-  const list = useQuery({ queryKey: ["supply-contracts"], queryFn: () => api<{ results: SC[] }>("/supply-contracts/").then((r) => r.results) });
+  const list = useQuery({ queryKey: ["supply-contracts"], queryFn: () => api<SC[]>("/supply-contracts/") });
   const customers = useQuery({ queryKey: ["master", "customers"], queryFn: () => api<{ id: number; name: string }[]>("/master/customers/") });
   const [q, setQ] = useState("");
   const [stage, setStage] = useState("");

@@ -17,11 +17,11 @@ class PasscodeLogin(TestCase):
         c = APIClient()
         r = c.post("/api/auth/login/", {"passcode": "test-pass-123"}, format="json")
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(c.get("/api/accounts/").status_code, 401)
+        self.assertEqual(c.get("/api/accounts-summary/").status_code, 401)
         c.credentials(HTTP_AUTHORIZATION="Bearer garbage")
-        self.assertIn(c.get("/api/accounts/").status_code, (401, 403))
+        self.assertIn(c.get("/api/accounts-summary/").status_code, (401, 403))
         c.credentials(HTTP_AUTHORIZATION=f"Bearer {r.json()['token']}")
-        self.assertEqual(c.get("/api/accounts/").status_code, 200)
+        self.assertEqual(c.get("/api/accounts-summary/").status_code, 200)
 
     @override_settings(OWNER_PASSCODE_HASH="")
     def test_unconfigured_fails_closed(self):

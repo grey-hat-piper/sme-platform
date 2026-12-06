@@ -41,13 +41,3 @@ export async function download(path: string, filename: string) {
   a.click();
   URL.revokeObjectURL(url);
 }
-
-export async function upload<T>(path: string, file: File): Promise<T> {
-  const token = getToken();
-  const fd = new FormData();
-  fd.append("file", file);
-  const res = await fetch(`${API}${path}`, { method: "POST", body: fd, headers: token ? { Authorization: `Bearer ${token}` } : {} });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.detail ?? "Upload failed");
-  return body;
-}

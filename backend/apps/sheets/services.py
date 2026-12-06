@@ -66,16 +66,17 @@ def totals(sheet: PriceSheet) -> dict:
 
 @transaction.atomic
 def save_sheet(data: dict, sheet: PriceSheet | None = None) -> PriceSheet:
-    items = data.pop("items", [])
+    items = data.pop("items", None)  # None = leave the items alone (e.g. a partial update)
     if sheet is None:
         sheet = PriceSheet.objects.create(**data)
     else:
         for k, v in data.items():
             setattr(sheet, k, v)
         sheet.save()
+    if items is not None:
         sheet.items.all().delete()  # working document: items are replaced as a set
-    for n, it in enumerate(items, 1):
-        SheetItem.objects.create(sheet=sheet, line_no=n, **it)
+        for n, it in enumerate(items, 1):
+            SheetItem.objects.create(sheet=sheet, line_no=n, **it)
     sheet.refresh_from_db()  # normalise field types (e.g. defaults) exactly as stored
     return sheet
 

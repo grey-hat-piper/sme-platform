@@ -7,8 +7,8 @@ from apps.sheets import services as sv
 
 def sample():
     return sv.save_sheet(dict(title="T", transport=D("500"), items=[
-        dict(item="DESKTOP", quantity=D("1"), store_prices=["13899", "12600", "15812", "13000"], buying_price=D("11000"), director_price=D("15440"), selling_price=D("18900")),
-        dict(item="LAPTOP", quantity=D("1"), store_prices=[None, None, None, None], buying_price=D("7500"), director_price=D("11930"), selling_price=D("16800"))]))
+        dict(item="DESKTOP", quantity=D("1"), buying_price=D("11000"), director_price=D("15440"), selling_price=D("18900")),
+        dict(item="LAPTOP", quantity=D("1"), buying_price=D("7500"), director_price=D("11930"), selling_price=D("16800"))]))
 
 
 class Sheets(TestCase):

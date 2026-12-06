@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, ghs } from "../lib/api";
 import { Empty, Panel, SearchBox } from "../components/ui";
 
-type Hist = { sheet: string; sheet_id: number; date: string; quantity: string; supplier: string; avg_market_price: string | null; buying_price: string | null; director_price: string | null; selling_price: string | null };
+type Hist = { sheet: string; sheet_id: number; contract_id: number | null; date: string; quantity: string; supplier: string; avg_market_price: string | null; buying_price: string | null; director_price: string | null; selling_price: string | null };
 type It = { item: string; unit: string; times_used: number; last_buying_price: string | null; last_selling_price: string | null; last_supplier: string; history: Hist[] };
 const money = (v: string | null) => (v === null ? "-" : ghs(v));
 
@@ -26,7 +26,7 @@ export function Items() {
                 <td className="py-1.5 max-w-xl truncate" title={r.item}>{r.item}</td><td>{r.times_used}×</td><td className="text-right">{money(r.last_buying_price)}</td><td className="text-right">{money(r.last_selling_price)}</td><td>{r.last_supplier}</td></tr>
               {open === r.item && <tr key={r.item + "h"}><td colSpan={5} className="bg-slate-50 p-3">
                 <table className="w-full text-xs"><thead className="text-left text-slate-500"><tr><th>Date</th><th>Sheet</th><th>Qty</th><th>Supplier</th><th className="text-right">Market avg</th><th className="text-right">Buying</th><th className="text-right">Director</th><th className="text-right">Selling</th></tr></thead>
-                  <tbody>{r.history.map((h, i) => <tr key={i}><td>{h.date}</td><td><Link className="text-link" to={`/sheets/${h.sheet_id}`}>{h.sheet}</Link></td><td>{h.quantity}</td><td>{h.supplier}</td>
+                  <tbody>{r.history.map((h, i) => <tr key={i}><td>{h.date}</td><td>{h.contract_id ? <Link className="text-link" to={`/contracts/${h.contract_id}`}>{h.sheet}</Link> : h.sheet}</td><td>{h.quantity}</td><td>{h.supplier}</td>
                     <td className="text-right">{money(h.avg_market_price)}</td><td className="text-right">{money(h.buying_price)}</td><td className="text-right">{money(h.director_price)}</td><td className="text-right">{money(h.selling_price)}</td></tr>)}</tbody></table></td></tr>}
             </>))}</tbody></table>)}
       </Panel>
