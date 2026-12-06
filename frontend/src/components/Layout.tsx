@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { setToken } from "../lib/api";
+import { BRAND } from "./brand";
 
 const I = (d: string) => (
   <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
@@ -39,7 +40,7 @@ export default function Layout() {
         ${drawer ? "translate-x-0" : "-translate-x-full"} w-64 ${collapsed ? "md:w-16" : "md:w-60"}`}>
         <div className="flex items-center gap-3 px-4 h-14 shrink-0 border-b border-white/10" style={{ paddingTop: "env(safe-area-inset-top)" }}>
           <img src="/icon.svg" alt="" className="w-8 h-8 shrink-0 rounded" />
-          <div className={`leading-tight ${collapsed ? "md:hidden" : ""}`}><div className="text-white font-semibold text-sm">Strategic Merchants</div><div className="text-[11px] text-slate-400">Enterprise</div></div>
+          <div className={`leading-tight ${collapsed ? "md:hidden" : ""}`}><div className="text-white font-bold text-lg tracking-tight">{BRAND.mark}</div><div className="text-[10px] text-slate-400">{BRAND.name}</div></div>
         </div>
         <nav className="flex-1 overflow-y-auto p-2 space-y-1">
           {NAV.map(([label, to, icon]) => (
@@ -49,6 +50,7 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
+        <div className={`px-4 py-2 text-[10px] leading-snug text-slate-400 border-t border-white/10 ${collapsed ? "md:hidden" : ""}`}>{BRAND.tagline}<br />{BRAND.phone}</div>
         <div className="p-2 border-t border-white/10 space-y-1" style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}>
           <button onClick={() => { setToken(null); window.location.reload(); }} title="Sign out"
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm hover:bg-navy-800 ${collapsed ? "md:justify-center md:px-0" : ""}`}>
