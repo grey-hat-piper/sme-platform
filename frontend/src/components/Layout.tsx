@@ -22,7 +22,8 @@ const NAV: [string, string, ReactNode][] = [
   ["Suppliers", "/suppliers", ICON.suppliers], ["Market Prices", "/market-prices", ICON.stores], ["Price History", "/items", ICON.history],
 ];
 
-const read = () => { try { return localStorage.getItem("sme_nav_collapsed") === "1"; } catch { return false; } };
+// Tablets (768-1023px) start with the icon rail so content gets the room; an explicit choice is remembered.
+const read = () => { try { const v = localStorage.getItem("sme_nav_collapsed"); return v === null ? window.innerWidth < 1024 : v === "1"; } catch { return false; } };
 
 export default function Layout() {
   const [collapsed, setCollapsed] = useState(read);   // desktop: icons only
@@ -44,7 +45,7 @@ export default function Layout() {
     mo.observe(document.body, { childList: true, subtree: true });
     return () => { mo.disconnect(); window.clearTimeout(t); };
   }, []);
-  useEffect(() => { try { localStorage.setItem("sme_nav_collapsed", collapsed ? "1" : "0"); } catch { /* ignore */ } }, [collapsed]);
+  const toggleNav = () => { const v = !collapsed; setCollapsed(v); try { localStorage.setItem("sme_nav_collapsed", v ? "1" : "0"); } catch { /* ignore */ } };
   useEffect(() => { const f = (e: KeyboardEvent) => e.key === "Escape" && setDrawer(false); window.addEventListener("keydown", f); return () => window.removeEventListener("keydown", f); }, []);
 
   const title = NAV.find(([, to]) => (to === "/" ? pathname === "/" : pathname.startsWith(to)))?.[0] ?? "Strategic Merchants";
@@ -80,7 +81,7 @@ export default function Layout() {
       <div className="flex-1 min-w-0 flex flex-col">
         <header className="sticky top-0 z-20 h-14 bg-white/90 backdrop-blur border-b flex items-center gap-2 px-3 md:px-6" style={{ paddingTop: "env(safe-area-inset-top)", height: "calc(3.5rem + env(safe-area-inset-top))" }}>
           <button className={menuBtn + " md:hidden"} aria-label="Open menu" onClick={() => setDrawer(true)}>{I("M4 6h16M4 12h16M4 18h16")}</button>
-          <button className={menuBtn + " hidden md:block"} aria-label="Collapse or expand menu" onClick={() => setCollapsed(!collapsed)}>{I("M4 6h16M4 12h10M4 18h16")}</button>
+          <button className={menuBtn + " hidden md:block"} aria-label="Collapse or expand menu" onClick={toggleNav}>{I("M4 6h16M4 12h10M4 18h16")}</button>
           <h2 className="font-semibold text-navy-900 truncate">{title}</h2>
         </header>
         <main className="flex-1 p-3 sm:p-5 md:p-8" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}><Outlet /></main>

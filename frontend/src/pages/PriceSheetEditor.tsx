@@ -74,7 +74,7 @@ export default function PriceSheetEditor({ sheetId, onSaved }: { sheetId?: strin
       </div>
 
       <div className="flex items-center gap-3"><SearchBox value={fq} onChange={setFq} placeholder="Find an item, brand or supplier" />{fq.trim() && <span className="text-xs text-slate-500">{s.items.filter((i) => !hide(i)).length} of {s.items.length} items</span>}</div>
-      <div className="hidden md:block overflow-x-auto bg-white border rounded-lg scroll-hint">
+      <div className="hidden lg:block overflow-x-auto bg-white border rounded-lg scroll-hint">
         <table data-grid className="text-sm min-w-[1250px]">
           <thead><tr>
             <th className="p-1.5">S/N</th><th>ITEM</th><th>BRAND</th><th>QTY</th><th>UNIT</th>
@@ -109,7 +109,7 @@ export default function PriceSheetEditor({ sheetId, onSaved }: { sheetId?: strin
           </tbody>
         </table>
       </div>
-      <div className="md:hidden space-y-3">
+      <div className="lg:hidden grid gap-3 sm:grid-cols-2 items-start">
         {s.items.map((it, i) => { const b = mul(it.quantity, it.buying_price), d = mul(it.quantity, it.director_price), sl = mul(it.quantity, it.selling_price); const a = avgOf(it);
           const f = (l: string, el: ReactNode) => <label className="block text-[11px] font-bold uppercase tracking-wide text-slate-500">{l}<div className="mt-1 font-normal normal-case text-sm">{el}</div></label>;
           return (

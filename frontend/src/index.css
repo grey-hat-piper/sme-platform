@@ -28,7 +28,7 @@ table[data-grid] tbody tr:nth-child(even) > td:first-child { background: #f8fafb
 .scroll-hint { background: linear-gradient(90deg, #fff 30%, transparent) left / 24px 100% no-repeat local, linear-gradient(270deg, rgba(37,50,59,.18), transparent) right / 14px 100% no-repeat scroll; }
 
 /* ---------- Mobile: plain tables become stacked cards ---------- */
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   table.cards, table.cards tbody, table.cards tr, table.cards td { display: block; width: 100%; }
   table.cards thead { display: none; }
   table.cards tbody tr { margin: .6rem 0; border: 1px solid #cfd8de; border-left: 4px solid var(--color-accent); border-radius: .6rem; background: #fff; overflow: hidden; box-shadow: 0 1px 2px rgba(37,50,59,.06); }
@@ -51,3 +51,9 @@ table[data-grid] tbody tr:nth-child(even) > td:first-child { background: #f8fafb
 }
 body { overflow-x: clip; }
 img, svg, video { max-width: 100%; }
+
+/* Tablets: plain tables stay as cards (the content area is narrow) but flow in two columns. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  table.cards tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+  table.cards tbody tr { margin: 0; }
+}
