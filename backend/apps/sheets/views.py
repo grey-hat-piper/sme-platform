@@ -146,11 +146,13 @@ def _sheet_date(sheet):
 def items_directory(request):
     out = {}
     avgs = services.market_averages()
-    for i in sorted(SheetItem.objects.select_related("sheet", "sheet__contract"), key=lambda x: (_sheet_date(x.sheet), x.sheet_id, x.line_no)):
-        key = " ".join(i.item.lower().split())
-        if not key:
+    for i in sorted(SheetItem.objects.select_related("sheet", "sheet__contract", "product"), key=lambda x: (_sheet_date(x.sheet), x.sheet_id, x.line_no)):
+        text = " ".join(i.item.lower().split())
+        key = f"p{i.product_id}" if i.product_id else text  # same product across sheets = one history
+        if not key or (not i.product_id and not text):
             continue
-        d = out.setdefault(key, dict(item=i.item, unit=i.unit, history=[]))
+        d = out.setdefault(key, dict(key=key, item=i.product.name if i.product_id else i.item, unit=i.unit, history=[]))
+        d["description"] = i.item  # newest wording
         row = services.item_row(i, avgs)
         d["history"].append(dict(sheet=(f"{i.sheet.contract.reference} · {i.sheet.contract.title}" if i.sheet.contract else i.sheet.title), sheet_id=i.sheet_id, contract_id=i.sheet.contract_id, date=str(_sheet_date(i.sheet)), quantity=str(i.quantity), supplier=i.supplier,
                                  avg_market_price=row["avg_price"], buying_price=str(i.buying_price) if i.buying_price is not None else None,
@@ -160,7 +162,7 @@ def items_directory(request):
     for d in out.values():
         newest_first = list(reversed(d["history"]))
         latest = lambda k: next((h[k] for h in newest_first if h[k]), None if k != "supplier" else "")  # noqa: E731  newest recorded value
-        rows.append(dict(item=d["item"], unit=d["unit"], times_used=len(newest_first), last_buying_price=latest("buying_price"),
+        rows.append(dict(key=d["key"], item=d["item"], description=d["description"] if d["description"] != d["item"] else "", unit=d["unit"], times_used=len(newest_first), last_buying_price=latest("buying_price"),
                          last_selling_price=latest("selling_price"), last_supplier=latest("supplier"), history=newest_first))
     return Response(sorted(rows, key=lambda r: r["item"].lower()))
 
