@@ -152,7 +152,7 @@ def items_directory(request):
             continue
         d = out.setdefault(key, dict(item=i.item, unit=i.unit, history=[]))
         row = services.item_row(i, avgs)
-        d["history"].append(dict(sheet=(f"{i.sheet.contract.reference} · {i.sheet.contract.title}" if i.sheet.contract else i.sheet.title), sheet_id=i.sheet_id, contract_id=i.sheet.contract_id, date=str(_sheet_date(i.sheet)), quantity=format(i.quantity.normalize(), "f"), supplier=i.supplier,
+        d["history"].append(dict(sheet=(f"{i.sheet.contract.reference} · {i.sheet.contract.title}" if i.sheet.contract else i.sheet.title), sheet_id=i.sheet_id, contract_id=i.sheet.contract_id, date=str(_sheet_date(i.sheet)), quantity=str(i.quantity), supplier=i.supplier,
                                  avg_market_price=row["avg_price"], buying_price=str(i.buying_price) if i.buying_price is not None else None,
                                  director_price=str(i.director_price) if i.director_price is not None else None,
                                  selling_price=str(i.selling_price) if i.selling_price is not None else None))
