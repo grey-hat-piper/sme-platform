@@ -207,11 +207,21 @@ def dashboard(date_from=None, date_to=None) -> dict:
     monthly = defaultdict(lambda: dict(sale=z, cost=z, profit=z, count=0))
     customers = defaultdict(lambda: dict(sale=z, count=0))
     products = defaultdict(lambda: dict(sale=z, qty=z))
+    suppliers = defaultdict(lambda: dict(spend=z, items=0))
+    exp = vat_t = wht_t = collected = z
+    awaiting = dict(count=0, amount=z)
+    overdue_n = 0
     contracts = []
     today = date.today()
     upcoming = []
     for c, when, sheet, t in rows:
         s = f(t, "total_sale")
+        e = f(t, "expected_payment")
+        exp += e; vat_t += f(t, "vat"); wht_t += f(t, "withholding")
+        if c.status == "paid":
+            collected += e
+        elif c.status == "delivered":
+            awaiting["count"] += 1; awaiting["amount"] += e
         by_status[c.status]["count"] += 1
         by_status[c.status]["sale"] += s
         m = monthly[when.strftime("%Y-%m")]
@@ -224,10 +234,15 @@ def dashboard(date_from=None, date_to=None) -> dict:
                     key = (i.product.name if i.product_id else i.item)[:60]
                     products[key]["sale"] += m_(i.quantity * i.selling_price)
                     products[key]["qty"] += i.quantity
+                b = bulk_buying(i)
+                if b is not None:
+                    sp = suppliers[i.supplier or "Not set"]
+                    sp["spend"] += b; sp["items"] += 1
         contracts.append(dict(id=c.id, reference=c.reference, title=c.title, customer=c.customer.name if c.customer else "", status=c.status,
                               sale=str(s), profit=str(f(t, "profit")),
                               margin=str(m_(f(t, "profit") / f(t, "total_director") * 100)) if f(t, "total_director") else None))
         if c.delivery_date and c.status in ("quoting", "purchased") and not c.delivered_date:
+            overdue_n += (c.delivery_date < today)
             upcoming.append(dict(id=c.id, reference=c.reference, title=c.title, delivery_date=str(c.delivery_date),
                                  days=(c.delivery_date - today).days, sale=str(s)))
     top = lambda d, n=6: sorted(([k, dict((a, str(b)) for a, b in v.items())] for k, v in d.items()), key=lambda kv: -D(kv[1]["sale"]))[:n]  # noqa: E731
@@ -237,10 +252,15 @@ def dashboard(date_from=None, date_to=None) -> dict:
         "kpis": {"contracts": len(rows), "sale": str(sale), "cost": str(cost), "profit": str(profit),
                  "margin_pct": str(m_(profit / sale * 100)) if sale else None,
                  "avg_contract": str(m_(sale / len(rows))) if rows else "0.00",
-                 "paid": str(paid_sale), "outstanding": str(sale - paid_sale)},
+                 "paid": str(collected), "outstanding": str(exp - collected),
+                 "expected": str(exp), "vat": str(vat_t), "withholding": str(wht_t),
+                 "active": len(rows) - by_status["paid"]["count"], "overdue": overdue_n,
+                 "awaiting_payment": dict(count=awaiting["count"], amount=str(awaiting["amount"])),
+                 "cost_ratio_pct": str(m_(cost / sale * 100)) if sale else None},
         "by_status": {k: dict(count=v["count"], sale=str(v["sale"])) for k, v in by_status.items()},
         "monthly": [dict(month=k, **{a: str(b) if a != "count" else b for a, b in v.items()}) for k, v in sorted(monthly.items())],
         "top_customers": [dict(name=k, **v) for k, v in top(customers)],
+        "top_suppliers": [dict(name=k, **v) for k, v in top({k: dict(sale=v["spend"], items=v["items"]) for k, v in suppliers.items()}, 6)],
         "top_products": [dict(name=k, **v) for k, v in top(products, 8)],
         "contracts": sorted(contracts, key=lambda r: -D(r["sale"])),
         "upcoming": sorted(upcoming, key=lambda r: r["days"])[:6],

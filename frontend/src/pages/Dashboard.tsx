@@ -6,10 +6,11 @@ import { Empty, Panel } from "../components/ui";
 import { BarChart, C, Donut, HBars, STATUS_COLOR } from "../components/charts";
 
 type D = {
-  kpis: { contracts: number; sale: string; cost: string; profit: string; margin_pct: string | null; avg_contract: string; paid: string; outstanding: string };
+  kpis: { contracts: number; sale: string; cost: string; profit: string; margin_pct: string | null; avg_contract: string; paid: string; outstanding: string; expected: string; vat: string; withholding: string; active: number; overdue: number; awaiting_payment: { count: number; amount: string }; cost_ratio_pct: string | null };
   by_status: Record<string, { count: number; sale: string }>;
   monthly: { month: string; sale: string; cost: string; profit: string; count: number }[];
   top_customers: { name: string; sale: string; count: string }[];
+  top_suppliers: { name: string; sale: string; items: string }[];
   top_products: { name: string; sale: string; qty: string }[];
   contracts: { id: number; reference: string; title: string; customer: string; status: string; sale: string; profit: string; margin: string | null }[];
   upcoming: { id: number; reference: string; title: string; delivery_date: string; days: number; sale: string }[];
@@ -38,7 +39,11 @@ export default function Dashboard() {
           ["Total sales", ghs(d.kpis.sale), `${d.kpis.contracts} contracts · avg ${ghs(d.kpis.avg_contract)}`],
           ["Total cost", ghs(d.kpis.cost), "buying + transport"],
           ["Profit", ghs(d.kpis.profit), d.kpis.margin_pct ? `${d.kpis.margin_pct}% of sales` : ""],
-          ["Still to collect", ghs(d.kpis.outstanding), `${ghs(d.kpis.paid)} already paid`],
+          ["Still to collect", ghs(d.kpis.outstanding), `${ghs(d.kpis.paid)} already received`],
+          ["Expected payments", ghs(d.kpis.expected), "sales + VAT − withholding"],
+          ["Awaiting payment", ghs(d.kpis.awaiting_payment.amount), `${d.kpis.awaiting_payment.count} delivered, not yet paid`],
+          ["Open contracts", String(d.kpis.active), d.kpis.overdue ? `${d.kpis.overdue} delivery overdue` : "none overdue"],
+          ["VAT · Withholding", `${ghs(d.kpis.vat)} · ${ghs(d.kpis.withholding)}`, d.kpis.cost_ratio_pct ? `cost is ${d.kpis.cost_ratio_pct}% of sales` : ""],
         ].map(([l, v, s]) => <div key={l} className="bg-white border rounded-lg p-4"><p className="text-xs text-slate-500">{l}</p><p className="text-lg sm:text-xl font-semibold text-navy-900 mt-0.5 break-words">{v}</p><p className="text-xs text-slate-500 mt-0.5">{s}</p></div>)}</div>
 
         <div className="grid gap-6 lg:grid-cols-3">
@@ -49,8 +54,9 @@ export default function Dashboard() {
           <Panel title="Sales by stage"><Donut centre={ghs(d.kpis.sale)} parts={Object.entries(d.by_status).map(([k, v]) => ({ name: k, value: n(v.sale), color: STATUS_COLOR[k], note: `${v.count}` }))} /></Panel>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-3">
           <Panel title="Top customers"><HBars rows={d.top_customers.map((c) => ({ name: c.name, value: n(c.sale), note: `${c.count} contract${c.count === "1" ? "" : "s"}` }))} /></Panel>
+          <Panel title="Top suppliers by spend"><HBars color={C.cost} rows={d.top_suppliers.map((p) => ({ name: p.name, value: n(p.sale), note: `${p.items} item${p.items === "1" ? "" : "s"}` }))} /></Panel>
           <Panel title="Top items by sales"><HBars color={C.profit} rows={d.top_products.map((p) => ({ name: p.name, value: n(p.sale), note: `${Number(p.qty)} sold` }))} /></Panel>
         </div>
 
